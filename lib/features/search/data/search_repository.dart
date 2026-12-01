@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../../core/config/app_config.dart';
 import '../../../core/data/customer.dart';
 import '../../../core/network/server_url_resolver.dart';
@@ -107,6 +109,7 @@ class SearchRepository {
       final r = await search(
           searchType: 100, value: customerId, isList: 1, dealerId: dealerId);
       if (r.statusCode == 0 && r.customers.isNotEmpty) {
+        _logPlugin('searchCustomer', r.customers.first);
         return r.customers.first; // Android takes SearchCustArrayList.get(0)
       }
     } catch (_) {
@@ -194,6 +197,7 @@ class SearchRepository {
       // Android reads searchCustomerList[0]; a status-0 with no block is malformed.
       final blocks = SoapClient.readAll(xml, 'searchCustomerList');
       final customer = blocks.isEmpty ? null : _fromBlock(blocks.first);
+      _logPlugin('prenext', customer);
       return PrevNextResult(status, message, customer, useAlt);
     } on SoapException {
       // Android: null response → statusCode 3, "Server is busy or Un reachable!".
@@ -237,6 +241,19 @@ class SearchRepository {
       boxNumber: f('box_numbers'),
       latitude: double.tryParse(f('latitude')),
       longitude: double.tryParse(f('longitude')),
+      // IPTV Phase 1 — empty until the server sends them (= not IPTV).
+      pluginId: f('plugin_id'),
+      pluginName: f('plugin_name'),
     );
+  }
+
+  /// Debug builds only: shows in the `flutter run` console whether the server
+  /// sends the IPTV `plugin_id` for the customer being opened. An empty value
+  /// means the field is not in the response yet.
+  static void _logPlugin(String api, Customer? c) {
+    if (!kDebugMode || c == null) return;
+    debugPrint('[IPTV] $api customer ${c.lcoCustomerId}: '
+        'plugin_id="${c.pluginId}" plugin_name="${c.pluginName}" -> '
+        '${c.isIptv ? 'IPTV' : 'not IPTV'}');
   }
 }

@@ -142,16 +142,18 @@ class _PaymentConfirmationDialogState extends State<PaymentConfirmationDialog> {
     final stb = widget.amount;
     final bb = widget.broadbandAmount;
     String money(double v) => '₹${androidAmountText(v)}';
+    // IPTV Phase 1: an IPTV customer's payment is an IPTV payment, not Digital TV.
+    final tv = widget.customer.isIptv ? 'IPTV' : 'Digital TV';
     if (bb > 0) {
       // BroadBand-only (customer_type == '1') vs combined (STB & BroadBand).
       if (widget.customer.customerType.trim() == '1') {
         return 'Are you sure you want to continue BroadBand Payment ${money(bb)}?';
       }
-      return 'Are you sure you want to continue Digital TV Payment ${money(stb)}\n'
+      return 'Are you sure you want to continue $tv Payment ${money(stb)}\n'
           'BroadBand Payment ${money(bb)}\n'
           'Total Paid Amount ${money(stb + bb)}?';
     }
-    return 'Are you sure you want to continue Digital TV\nPayment ${money(stb)}?';
+    return 'Are you sure you want to continue $tv\nPayment ${money(stb)}?';
   }
 
   // Decorative row icon chosen by the LABEL only — presentation metadata; does

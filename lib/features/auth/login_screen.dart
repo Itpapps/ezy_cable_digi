@@ -319,7 +319,10 @@ class _LoginScreenState extends State<LoginScreen> {
   // theme (Theme 1 blue / Theme 2 premium light) for both flavors.
   @override
   Widget build(BuildContext context) {
-    final p = _LoginPalette(AppThemeConst.of(context).isLight);
+    final p = _LoginPalette(
+      AppThemeConst.of(context).isLight,
+      dark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+    );
     final isMagik = AppConfig.instance.flavor == Flavor.magik;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -491,35 +494,60 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 /// Colours and soft shadows for the login screen. [light] = Theme 2
-/// (Premium Light); otherwise Theme 1 (Default Blue).
+/// (Premium Light); otherwise Theme 1 (Default Blue). [dark] = the phone is in
+/// dark mode (wins over both themes).
 class _LoginPalette {
-  const _LoginPalette(this.light);
+  const _LoginPalette(bool light, {this.dark = false}) : light = light && !dark;
 
   final bool light;
+  final bool dark;
 
   static const Color _navy = Color(0xFF1A3C6E);
   static const Color _deepBlue = Color(0xFF06245A);
 
-  List<Color> get background => light
+  List<Color> get background => dark
+      ? const [Color(0xFF070E1E), Color(0xFF0B1630), Color(0xFF0F1D3D)]
+      : light
       ? const [Color(0xFFF5F7FF), Color(0xFFE6ECFB)]
       : const [Color(0xFF0D47A1), Color(0xFF1565C0), Color(0xFF1E88E5)];
 
-  Color get bubble => light
+  Color get bubble => dark
+      ? const Color(0xFF1E88E5).withValues(alpha: 0.06)
+      : light
       ? _navy.withValues(alpha: 0.05)
       : Colors.white.withValues(alpha: 0.07);
 
   /// Focus border, checkbox, cursor.
-  Color get accent => light ? _navy : AppColors.primary;
+  Color get accent => dark
+      ? const Color(0xFF7DB2FF)
+      : light
+      ? _navy
+      : AppColors.primary;
 
   List<Color> get button => light
       ? const [_navy, Color(0xFF2563EB)]
       : const [Color(0xFF0D47A1), Color(0xFF1E88E5)];
 
+  Color get error => dark ? const Color(0xFFFF6B6B) : const Color(0xFFD32F2F);
+
   // ── Card ────────────────────────────────────────────────────────────────
-  List<Color> get cardGradient => const [Color(0xFFFBFCFF), Color(0xFFEDF1FA)];
-  Color get cardEdge =>
-      light ? Colors.white : Colors.white.withValues(alpha: 0.75);
-  List<BoxShadow> get cardShadows => light
+  List<Color> get cardGradient => dark
+      ? const [Color(0xFF17223D), Color(0xFF121B33)]
+      : const [Color(0xFFFBFCFF), Color(0xFFEDF1FA)];
+  Color get cardEdge => dark
+      ? const Color(0xFF26355A)
+      : light
+      ? Colors.white
+      : Colors.white.withValues(alpha: 0.75);
+  List<BoxShadow> get cardShadows => dark
+      ? [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.55),
+            offset: const Offset(0, 20),
+            blurRadius: 40,
+          ),
+        ]
+      : light
       ? [
           const BoxShadow(
             color: Colors.white,
@@ -546,21 +574,39 @@ class _LoginPalette {
         ];
 
   // ── Soft (raised) elements inside the card ──────────────────────────────
-  Color get softDark => const Color(0xFFB6C2DA).withValues(alpha: 0.55);
-  Color get softLight => Colors.white;
+  Color get softDark => dark
+      ? Colors.black.withValues(alpha: 0.45)
+      : const Color(0xFFB6C2DA).withValues(alpha: 0.55);
+  Color get softLight =>
+      dark ? Colors.white.withValues(alpha: 0.04) : Colors.white;
 
-  Color get fieldFill => const Color(0xFFF6F8FE);
-  Color get fieldFillDisabled => const Color(0xFFE9EDF4);
-  Color get checkboxBorder => const Color(0xFF9AA6BF);
+  Color get fieldFill =>
+      dark ? const Color(0xFF1C2847) : const Color(0xFFF6F8FE);
+  Color get fieldFillDisabled =>
+      dark ? const Color(0xFF162038) : const Color(0xFFE9EDF4);
+  Color get fieldEdge => dark ? const Color(0xFF2A3A60) : Colors.white;
+  Color get checkboxBorder =>
+      dark ? const Color(0xFF6F7E9E) : const Color(0xFF9AA6BF);
 
-  Color get textPrimary => AppColors.textPrimary;
-  Color get textMuted => AppColors.textSecondary;
-  Color get hint => const Color(0xFF8A94A6);
+  /// Round badge behind the Lottie icon (kept light in dark mode so the
+  /// dark line icon stays visible).
+  List<Color> get badge => dark
+      ? const [Color(0xFFDCE5F7), Color(0xFFB9C7E3)]
+      : const [Colors.white, Color(0xFFE9EEF8)];
 
-  Color get footer =>
-      light ? AppColors.textSecondary : Colors.white.withValues(alpha: 0.85);
+  Color get textPrimary =>
+      dark ? const Color(0xFFE8EEFA) : AppColors.textPrimary;
+  Color get textMuted =>
+      dark ? const Color(0xFF8E9CBC) : AppColors.textSecondary;
+  Color get hint => dark ? const Color(0xFF6F7E9E) : const Color(0xFF8A94A6);
 
-  /// Dark status-bar icons on the light theme, white icons on blue.
+  Color get footer => dark
+      ? Colors.white.withValues(alpha: 0.55)
+      : light
+      ? AppColors.textSecondary
+      : Colors.white.withValues(alpha: 0.85);
+
+  /// Dark status-bar icons on the light theme, white icons on blue / dark.
   SystemUiOverlayStyle get statusBar => SystemUiOverlayStyle(
     statusBarIconBrightness: light ? Brightness.dark : Brightness.light,
     statusBarBrightness: light ? Brightness.light : Brightness.dark,
@@ -710,7 +756,7 @@ class _LoginFieldState extends State<_LoginField>
     final p = widget.palette;
     final enabled = widget.enabled;
     const none = InputBorder.none;
-    const errorRed = Color(0xFFD32F2F);
+    final errorRed = p.error;
     final error = widget.errorText;
 
     final field = AnimatedContainer(
@@ -723,7 +769,7 @@ class _LoginFieldState extends State<_LoginField>
               ? errorRed
               : _focused
               ? p.accent.withValues(alpha: 0.85)
-              : Colors.white,
+              : p.fieldEdge,
           width: error != null || _focused ? 1.6 : 1.4,
         ),
         // Soft raised look: dark shadow bottom-right, white light top-left.
@@ -752,8 +798,8 @@ class _LoginFieldState extends State<_LoginField>
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                colors: [Colors.white, Color(0xFFE9EEF8)],
+              gradient: LinearGradient(
+                colors: p.badge,
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -860,7 +906,7 @@ class _LoginFieldState extends State<_LoginField>
                   padding: const EdgeInsets.fromLTRB(14, 8, 8, 0),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.error_outline_rounded,
                         size: 16,
                         color: errorRed,
@@ -869,7 +915,7 @@ class _LoginFieldState extends State<_LoginField>
                       Expanded(
                         child: Text(
                           error,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: errorRed,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,

@@ -30,8 +30,8 @@ class AppVersionService {
   /// Runs once per app launch; later calls reuse the same result.
   Future<AppVersionResult> check() => _result ??= _check();
 
-  /// TEMPORARY: false skips the server version check, so the force-update
-  /// popup never shows. Set back to true before a release.
+  /// Set to false to skip the server version check (the force-update popup
+  /// never shows). Keep true for releases.
   static const bool forceUpdateEnabled = false;
 
   Future<AppVersionResult> _check() async {

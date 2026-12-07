@@ -35,6 +35,13 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   // Thermal print for the single top "Print" button (Android viewpayhistory_printbtn).
   final RealBluetoothService _printerService = RealBluetoothService();
 
+  /// IPTV Phase 1 (Android parity, CustomerOperations_Fragment.getpayhist):
+  /// IPTV history if the customer was opened as IPTV, or the backend sends
+  /// `customer_type` "4" on any row.
+  bool get _isIptv =>
+      widget.customer.isIptv ||
+      _payments.any((p) => p.customerType.trim() == '4');
+
   @override
   void initState() {
     super.initState();
@@ -219,11 +226,13 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
               builder: (_) => PaymentHistoryDetailScreen(
                 customer: widget.customer,
                 record: rec,
+                isIptv: _isIptv,
               ),
             ),
           ),
           child: _PaymentCard(
             record: rec,
+            isIptv: _isIptv,
           ),
         );
       },
@@ -313,8 +322,10 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
 
 class _PaymentCard extends StatelessWidget {
   final PaymentRecord record;
+  final bool isIptv;
   const _PaymentCard({
     required this.record,
+    this.isIptv = false,
   });
 
   @override
@@ -350,7 +361,7 @@ class _PaymentCard extends StatelessWidget {
                             TextStyle(fontSize: 12, color: Color(0xFF5B7BAE))),
                     const SizedBox(height: 3),
                     Text(
-                      record.paymentTypeLabel,
+                      record.paymentTypeLabel(iptv: isIptv),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -430,10 +441,13 @@ class _PaymentCard extends StatelessWidget {
 class PaymentHistoryDetailScreen extends StatefulWidget {
   final Customer customer;
   final PaymentRecord record;
+  // IPTV Phase 1: payment type 1 shows "IPTV Payment" (screen, print, share).
+  final bool isIptv;
   const PaymentHistoryDetailScreen({
     super.key,
     required this.customer,
     required this.record,
+    this.isIptv = false,
   });
 
   @override
@@ -499,7 +513,7 @@ class _PaymentHistoryDetailScreenState
       'BILL AMOUNT      :${r.billAmount}',
       'TAX AMOUNT       :${r.taxAmount}',
       'DUE AMOUNT       :${r.pending}',
-      'PAYMENT TYPE     :${r.paymentTypeLabel}',
+      'PAYMENT TYPE     :${r.paymentTypeLabel(iptv: widget.isIptv)}',
       sep, s.footer1, sep, s.footer2, sep,
     ];
   }
@@ -528,7 +542,7 @@ class _PaymentHistoryDetailScreenState
     lines.add('BILL AMOUNT     :${r.billAmount}');
     lines.add('TAX AMOUNT      :${r.taxAmount}');
     lines.add('DUE AMOUNT      :${r.pending}');
-    lines.add('PAYMENT TYPE    :${r.paymentTypeLabel}');
+    lines.add('PAYMENT TYPE    :${r.paymentTypeLabel(iptv: widget.isIptv)}');
     lines..add(_sep)..add(_sep); // Android appends two separators here
     if (s.footer1.isNotEmpty) lines..add(s.footer1)..add(_sep);
     if (s.footer2.isNotEmpty) lines..add(s.footer2)..add(_sep);
@@ -600,7 +614,7 @@ class _PaymentHistoryDetailScreenState
       MapEntry('Bill Amount', '₹${r.billAmount}'),
       MapEntry('Tax Amount', r.taxAmount),
       MapEntry('Due Amount', r.pending),
-      MapEntry('Payment Type', r.paymentTypeLabel),
+      MapEntry('Payment Type', r.paymentTypeLabel(iptv: widget.isIptv)),
     ];
     return Scaffold(
       // Theme-aware page (Theme 1: the same blue as before). The title bar

@@ -22,6 +22,8 @@ class PaymentRecord {
   final String receiptNumber;
   final String customNumber;
   final String billForMonth;
+  // Row's `customer_type` ("4" = IPTV). Empty when the backend doesn't send it.
+  final String customerType;
 
   const PaymentRecord({
     required this.mobileNumber,
@@ -37,6 +39,7 @@ class PaymentRecord {
     required this.receiptNumber,
     required this.customNumber,
     required this.billForMonth,
+    this.customerType = '',
   });
 
   static String _s(Map j, String k) => '${j[k] ?? ''}';
@@ -55,6 +58,7 @@ class PaymentRecord {
         receiptNumber: _s(j, 'receiptNumber'),
         customNumber: _s(j, 'customNumber'),
         billForMonth: _s(j, 'bill_for_month'),
+        customerType: _s(j, 'customer_type'),
       );
 
   /// `paid_on` (yyyy-MM-dd…) → dd/MM/yyyy, mirroring `PaymentHistory_Adapter`.
@@ -67,10 +71,12 @@ class PaymentRecord {
   }
 
   /// `payment_type` → label, mirroring `PaymentHistory_Adapter`.
-  String get paymentTypeLabel {
+  /// IPTV Phase 1: in an IPTV customer's history ([iptv]) payment type 1 is
+  /// "IPTV Payment" instead of "STB Payment".
+  String paymentTypeLabel({bool iptv = false}) {
     switch (paymentType) {
       case '1':
-        return 'STB Payment';
+        return iptv ? 'IPTV Payment' : 'STB Payment';
       case '2':
         return 'BroadBand Payment';
       case '3':

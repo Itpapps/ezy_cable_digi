@@ -241,19 +241,15 @@ class SearchRepository {
       boxNumber: f('box_numbers'),
       latitude: double.tryParse(f('latitude')),
       longitude: double.tryParse(f('longitude')),
-      // IPTV Phase 1 — empty until the server sends them (= not IPTV).
-      pluginId: f('plugin_id'),
-      pluginName: f('plugin_name'),
     );
   }
 
-  /// Debug builds only: shows in the `flutter run` console whether the server
-  /// sends the IPTV `plugin_id` for the customer being opened. An empty value
-  /// means the field is not in the response yet.
+  /// Debug builds only: shows in the `flutter run` console the `customer_type`
+  /// the server sent for the customer being opened (4 = IPTV).
   static void _logPlugin(String api, Customer? c) {
     if (!kDebugMode || c == null) return;
     debugPrint('[IPTV] $api customer ${c.lcoCustomerId}: '
-        'plugin_id="${c.pluginId}" plugin_name="${c.pluginName}" -> '
+        'customer_type="${c.customerType}" -> '
         '${c.isIptv ? 'IPTV' : 'not IPTV'}');
   }
 }

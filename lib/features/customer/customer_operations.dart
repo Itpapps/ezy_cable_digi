@@ -53,14 +53,9 @@ List<CustomerOperation> buildCustomerOperations(
         [Color(0xFF7B1FA2), Color(0xFFAB47BC)]),
   ];
 
-  // IPTV Phase 1 (backend team): an IPTV customer (searchCustomer / prenext
-  // `plugin_id` 2) gets only Make Payments + Payment History. Without
-  // `plugin_id` nobody is IPTV, so the full grid below is unchanged.
-  if (customer.isIptv) {
-    return ops
-        .where((o) => o.label == 'Make Payments' || o.label == 'Payment History')
-        .toList();
-  }
+  // IPTV Phase 1: an IPTV customer (`customer_type` 4) gets the same grid as
+  // every other customer, with the same gates below (Android parity: no IPTV
+  // restriction in CustomerOperations_Fragment).
 
   // Canonical slots 7–9 — mutually exclusive priority chain.
   // When selectedBox is non-null (multi-box), decision is per-box:

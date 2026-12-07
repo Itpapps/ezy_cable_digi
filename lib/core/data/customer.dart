@@ -33,12 +33,6 @@ class Customer {
   final String boxNumber;
   final double? latitude;
   final double? longitude;
-  // IPTV Phase 1: searchCustomer / prenext `plugin_id` (2 = IPTV, 4 = CAS,
-  // 3 = OTT) and `plugin_name`. Empty until the server sends them, so every
-  // customer behaves as today. Like [altCustomNumber], NOT persisted in the
-  // offline DB (the customers table has no such columns).
-  final String pluginId;
-  final String pluginName;
 
   Customer({
     this.id,
@@ -68,20 +62,14 @@ class Customer {
     required this.boxNumber,
     this.latitude,
     this.longitude,
-    this.pluginId = '',
-    this.pluginName = '',
   });
 
-  /// IPTV customer: server sent `plugin_id` 2.
-  bool get isIptv => pluginId.trim() == '2';
+  /// IPTV Phase 1 (backend team): `customer_type` 4 = IPTV customer.
+  bool get isIptv => customerType.trim() == '4';
 
-  /// Android-style label for the raw `customer_type` ("0"/"1"/"2").
-  /// Matches the existing app: STB / BroadBand / STB & BroadBand.
-  /// IPTV customers show the server's `plugin_name` (fallback "IPTV").
+  /// Android-style label for the raw `customer_type` ("0"/"1"/"2"/"4").
+  /// Matches the existing app: STB / BroadBand / STB & BroadBand, plus IPTV.
   String get customerTypeLabel {
-    if (isIptv) {
-      return pluginName.trim().isEmpty ? 'IPTV' : pluginName.trim();
-    }
     switch (customerType.trim()) {
       case '0':
         return 'STB';
@@ -89,6 +77,8 @@ class Customer {
         return 'BroadBand';
       case '2':
         return 'STB & BroadBand';
+      case '4':
+        return 'IPTV';
       default:
         return customerType; // already a label, or unknown — show as-is
     }
@@ -225,8 +215,6 @@ class Customer {
     String? boxNumber,
     double? latitude,
     double? longitude,
-    String? pluginId,
-    String? pluginName,
   }) {
     return Customer(
       id: id ?? this.id,
@@ -256,8 +244,6 @@ class Customer {
       boxNumber: boxNumber ?? this.boxNumber,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
-      pluginId: pluginId ?? this.pluginId,
-      pluginName: pluginName ?? this.pluginName,
     );
   }
 }

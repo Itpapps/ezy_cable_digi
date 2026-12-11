@@ -25,6 +25,19 @@ class AppVersionService {
   /// it on every release.
   static const String serverVersionCode = '42';
 
+  /// Version name the iOS app uses for the server check and shows in the
+  /// force-update popup. Apple closed 5.2.0, so the App Store / TestFlight
+  /// build is 5.2.1, but the app keeps reporting the Android version (5.2.0).
+  /// Keep it equal to the Android version name and update it on every release.
+  static const String serverVersionName = '5.2.0';
+
+  /// The version the app reports: [serverVersionName] on iOS, the real
+  /// installed version elsewhere.
+  static String displayVersion(String installed) =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+      ? serverVersionName
+      : installed;
+
   Future<AppVersionResult>? _result;
 
   /// Runs once per app launch; later calls reuse the same result.
@@ -43,7 +56,7 @@ class AppVersionService {
       }
 
       final info = await PackageInfo.fromPlatform();
-      final installed = info.version; // e.g. 5.2.0
+      final installed = displayVersion(info.version); // iOS: static 5.2.0
       // iOS build numbers can't be reused on App Store Connect, so the store
       // build (44, 45, ...) drifts from Android. The server compares the
       // Android code, so iOS sends that instead.

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/services/app_version_service.dart';
 
 /// Which force-update UI to show. Change [forceUpdateStyle] to switch.
 enum ForceUpdateStyle { bottomSheet, fullScreen }
@@ -223,7 +224,10 @@ class _VersionChip extends StatelessWidget {
     return FutureBuilder<PackageInfo>(
       future: PackageInfo.fromPlatform(),
       builder: (context, snap) {
-        final version = snap.data?.version;
+        final raw = snap.data?.version;
+        final version = raw == null
+            ? null
+            : AppVersionService.displayVersion(raw);
         if (version == null || version.isEmpty) return const SizedBox.shrink();
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

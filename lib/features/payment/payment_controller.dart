@@ -298,8 +298,7 @@ class PaymentController extends ChangeNotifier {
   /// LCO-deposit dealer → Android freezes ONLY the STB `et_amount` to the full
   /// pending (setEnabled(false), CustomerMgmt_MakePayment_Fragment :1633/1659/
   /// 1704). It does NOT lock the broadband field and adds no submit validation.
-  bool get amountLocked =>
-      SessionService.instance.useLcoDeposit == 1 || schemeApplied; // + A-B3
+  bool get amountLocked => schemeApplied; // + A-B3
 
   // ── A-B3: billing-scheme discount / penalty (Android viewUpdating) ─────────
   PendingScheme scheme = const PendingScheme();

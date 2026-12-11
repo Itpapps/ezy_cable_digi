@@ -25,7 +25,7 @@ val ezyKeyPassword: String? = System.getenv("EZY_KEY_PASSWORD")
 
 android {
     namespace = "com.example.ezy_cable_digi"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -41,7 +41,7 @@ android {
     defaultConfig {
         applicationId = "com.example.ezy_cable_digi"
         minSdk = flutter.minSdkVersion
-        targetSdk = 36
+        targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

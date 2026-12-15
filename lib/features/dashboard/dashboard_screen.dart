@@ -675,7 +675,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                               child: _LottieHighlightCard(
                                                 title: 'Collections',
                                                 amount: _dash.collectionsText,
-                                                subtitle: 'Today',
+                                                subtitle: '',
                                                 gradient: const LinearGradient(
                                                   colors: [
                                                     Color(0xFFEC4899),
@@ -1445,15 +1445,17 @@ class _LottieHighlightCardState extends State<_LottieHighlightCard>
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    widget.subtitle,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontWeight: FontWeight.w700,
+                  if (widget.subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.subtitle,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

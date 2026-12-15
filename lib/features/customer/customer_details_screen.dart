@@ -1752,8 +1752,8 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
       ));
-      // Android: changeFragment(DashboardHomeFragment).
-      nav.popUntil((route) => route.isFirst);
+      // Close the map only — back to Customer Details (where we came from).
+      nav.pop(true);
       return;
     }
 

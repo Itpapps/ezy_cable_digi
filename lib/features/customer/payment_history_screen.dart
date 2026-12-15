@@ -1,9 +1,8 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import '../../core/theme/theme_constants.dart';
-import 'package:pdf/pdf.dart' show PdfPageFormat;
-import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -14,6 +13,7 @@ import '../../core/services/real_bluetooth_service.dart';
 import '../../core/services/session_service.dart';
 import '../../core/services/settings_store.dart';
 import '../payment/printer_launcher.dart';
+import '../payment/receipt_pdf_builder.dart';
 import 'data/payment_history_repository.dart';
 import 'package:ezy_cable_digi/widgets/main_frame.dart';
 
@@ -459,8 +459,6 @@ class _PaymentHistoryDetailScreenState
     super.dispose();
   }
 
-  static const _sep = '--------------------------------';
-
   /// Android's `new Date().toString()` order: "EEE MMM dd yyyy HH:mm:ss".
   String _timestamp() {
     const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -504,35 +502,47 @@ class _PaymentHistoryDetailScreenState
     ];
   }
 
-  /// Share PDF — 1:1 with PaymentHistoryDetailView.ShareInvoice (:250-292)
-  /// (header/footer only when non-empty; two separators before the footer).
-  List<String> _buildShareLines() {
+  /// Share PDF (Design A - Brand header, see receipt_pdf_builder.dart).
+  /// Same fields as PaymentHistoryDetailView.ShareInvoice (:250-292),
+  /// including the printer header / footer lines when set.
+  Future<Uint8List> _buildSharePdf() {
     final r = widget.record;
     final s = SettingsStore.instance;
-    final lines = <String>[_sep];
-    if (s.header1.isNotEmpty) lines..add(s.header1)..add(_sep);
-    if (s.header2.isNotEmpty) lines..add(s.header2)..add(_sep);
-    lines
-      ..add(' PAYMENT HISTORY DETAIL ')
-      ..add(_sep)
-      ..add(_timestamp())
-      ..add(_sep);
-    lines.add('LCO CUSTOMER ID :${r.customNumber}');
-    lines.add('CUSTOMER NAME   :${widget.customer.name}');
-    lines.add('ADDRESS         :$_address');
-    lines.add('MOBILE NO       :${r.mobileNumber}');
-    lines.add('PAID DATE       :${r.paidOn}');
-    lines.add('RECEIPT NO      :${r.receiptNumber}');
-    lines.add('BILL FOR        :${r.billForMonth}');
-    lines.add('PAID AMOUNT     :${r.amount}');
-    lines.add('BILL AMOUNT     :${r.billAmount}');
-    lines.add('TAX AMOUNT      :${r.taxAmount}');
-    lines.add('DUE AMOUNT      :${r.pending}');
-    lines.add('PAYMENT TYPE    :${r.paymentTypeLabel}');
-    lines..add(_sep)..add(_sep); // Android appends two separators here
-    if (s.footer1.isNotEmpty) lines..add(s.footer1)..add(_sep);
-    if (s.footer2.isNotEmpty) lines..add(s.footer2)..add(_sep);
-    return lines;
+    final paid = ReceiptPdfBuilder.rs(r.amount);
+    return ReceiptPdfBuilder.build(
+      title: 'PAYMENT HISTORY DETAIL',
+      reference: r.receiptNumber,
+      dateText: _timestamp(),
+      headlineLabel: 'Paid Amount',
+      headlineValue: paid,
+      badge: 'PAID',
+      headerLines: [s.header1, s.header2],
+      sections: [
+        ReceiptPdfSection('Customer details', [
+          ReceiptPdfRow(
+              'LCO Customer Id', ReceiptPdfBuilder.text(r.customNumber)),
+          ReceiptPdfRow(
+              'Customer Name', ReceiptPdfBuilder.text(widget.customer.name)),
+          ReceiptPdfRow('Address', ReceiptPdfBuilder.text(_address)),
+          ReceiptPdfRow('Mobile No', ReceiptPdfBuilder.text(r.mobileNumber)),
+        ]),
+        ReceiptPdfSection('Payment details', [
+          ReceiptPdfRow('Paid Date', ReceiptPdfBuilder.text(r.paidOn)),
+          ReceiptPdfRow('Receipt No', ReceiptPdfBuilder.text(r.receiptNumber)),
+          ReceiptPdfRow('Bill For', ReceiptPdfBuilder.text(r.billForMonth)),
+          ReceiptPdfRow(
+              'Payment Type', ReceiptPdfBuilder.text(r.paymentTypeLabel)),
+        ]),
+        ReceiptPdfSection('Bill summary', [
+          ReceiptPdfRow('Bill Amount', ReceiptPdfBuilder.rs(r.billAmount)),
+          ReceiptPdfRow('Tax Amount', ReceiptPdfBuilder.rs(r.taxAmount)),
+          ReceiptPdfRow('Due Amount', ReceiptPdfBuilder.rs(r.pending)),
+        ], shaded: true),
+      ],
+      totalLabel: 'Paid Amount',
+      totalValue: paid,
+      footerLines: [s.footer1, s.footer2],
+    );
   }
 
   Future<void> _print() => launchThermalPrint(
@@ -548,22 +558,7 @@ class _PaymentHistoryDetailScreenState
       // Inside the try: a failure here must surface as "Share failed", not die
       // as an unhandled async error (the callback discards this Future).
       final origin = shareOriginFrom(originContext);
-      final lines = _buildShareLines();
-      final doc = pw.Document();
-      final mono = pw.Font.courier();
-      doc.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a5,
-          build: (_) => pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              for (final l in lines)
-                pw.Text(l, style: pw.TextStyle(font: mono, fontSize: 10)),
-            ],
-          ),
-        ),
-      );
-      final bytes = await doc.save();
+      final bytes = await _buildSharePdf();
       final dir = await getTemporaryDirectory();
       final safe = widget.customer.name
           .trim()

@@ -1,8 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:pdf/pdf.dart' show PdfPageFormat;
-import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -14,6 +13,7 @@ import '../../core/services/session_service.dart';
 import '../../core/services/settings_store.dart';
 import '../../core/theme/theme_constants.dart';
 import '../payment/printer_launcher.dart';
+import '../payment/receipt_pdf_builder.dart';
 import 'data/invoice_history_repository.dart';
 import 'package:ezy_cable_digi/widgets/main_frame.dart';
 
@@ -48,8 +48,6 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
     _printerService.disconnectPrinter();
     super.dispose();
   }
-
-  static const _sep = '--------------------------------';
 
   String _timestamp() {
     const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -86,33 +84,43 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
     ];
   }
 
-  /// Share PDF — 1:1 with InvoiceHistory.ShareInvoice (:204-253).
-  List<String> _buildShareLines(InvoiceRecord inv) {
+  /// Share PDF (Design A - Brand header, see receipt_pdf_builder.dart).
+  /// Same fields as before, including the printer header / footer lines.
+  Future<Uint8List> _buildSharePdf(InvoiceRecord inv) {
     final c = widget.customer;
     final s = SettingsStore.instance;
-    final lines = <String>[_sep];
-    if (s.header1.isNotEmpty) lines..add(s.header1)..add(_sep);
-    if (s.header2.isNotEmpty) lines..add(s.header2)..add(_sep);
-    lines
-      ..add(' INVOICE HISTORY  ')
-      ..add(_sep)
-      ..add(_timestamp())
-      ..add(_sep);
-    lines.add('CUSTOMER NAME   :${c.name}');
-    lines.add('LCO CUSTOMER ID :${c.lcoCustomerId}');
-    lines.add('INVOICE NUMBER  :${inv.billingId}');
-    lines.add('INVOICE DATE    :${inv.billDate}');
-    lines.add('DUE DATE        :${inv.dueDate}');
-    lines.add('BILL NUMBER     :${inv.billNo}');
-    lines.add('BILL AMOUNT     :${inv.billAmount}');
-    lines.add('TAX AMOUNT      :${inv.taxAmount}');
-    lines.add('PENDING AMOUNT  :${inv.pendingAmount}');
-    lines.add('TOTAL AMOUNT    :${inv.totalAmount}');
-    lines.add('PACKAGE NAME    :${inv.packageName}');
-    lines.add(_sep);
-    if (s.footer1.isNotEmpty) lines..add(s.footer1)..add(_sep);
-    if (s.footer2.isNotEmpty) lines..add(s.footer2)..add(_sep);
-    return lines;
+    final total = ReceiptPdfBuilder.rs(inv.totalAmount);
+    return ReceiptPdfBuilder.build(
+      title: 'INVOICE HISTORY',
+      reference: inv.billingId,
+      dateText: _timestamp(),
+      headlineLabel: 'Total Amount',
+      headlineValue: total,
+      headerLines: [s.header1, s.header2],
+      sections: [
+        ReceiptPdfSection('Customer details', [
+          ReceiptPdfRow('Customer Name', ReceiptPdfBuilder.text(c.name)),
+          ReceiptPdfRow(
+              'LCO Customer Id', ReceiptPdfBuilder.text(c.lcoCustomerId)),
+        ]),
+        ReceiptPdfSection('Invoice details', [
+          ReceiptPdfRow('Invoice Number', ReceiptPdfBuilder.text(inv.billingId)),
+          ReceiptPdfRow('Invoice Date', ReceiptPdfBuilder.text(inv.billDate)),
+          ReceiptPdfRow('Due Date', ReceiptPdfBuilder.text(inv.dueDate)),
+          ReceiptPdfRow('Bill Number', ReceiptPdfBuilder.text(inv.billNo)),
+          ReceiptPdfRow('Package Name', ReceiptPdfBuilder.text(inv.packageName)),
+        ]),
+        ReceiptPdfSection('Bill summary', [
+          ReceiptPdfRow('Bill Amount', ReceiptPdfBuilder.rs(inv.billAmount)),
+          ReceiptPdfRow('Tax Amount', ReceiptPdfBuilder.rs(inv.taxAmount)),
+          ReceiptPdfRow(
+              'Pending Amount', ReceiptPdfBuilder.rs(inv.pendingAmount)),
+        ], shaded: true),
+      ],
+      totalLabel: 'Total Amount',
+      totalValue: total,
+      footerLines: [s.footer1, s.footer2],
+    );
   }
 
   Future<void> _printInvoice(InvoiceRecord inv) => launchThermalPrint(
@@ -128,22 +136,7 @@ class _InvoiceHistoryScreenState extends State<InvoiceHistoryScreen> {
       // Inside the try: a failure here must surface as "Share failed", not die
       // as an unhandled async error (the callback discards this Future).
       final origin = shareOriginFrom(originContext);
-      final lines = _buildShareLines(inv);
-      final doc = pw.Document();
-      final mono = pw.Font.courier();
-      doc.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a5,
-          build: (_) => pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              for (final l in lines)
-                pw.Text(l, style: pw.TextStyle(font: mono, fontSize: 10)),
-            ],
-          ),
-        ),
-      );
-      final bytes = await doc.save();
+      final bytes = await _buildSharePdf(inv);
       final dir = await getTemporaryDirectory();
       final safe = widget.customer.name
           .trim()

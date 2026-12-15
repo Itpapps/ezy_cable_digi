@@ -4,8 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:pdf/pdf.dart' show PdfPageFormat;
-import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/config/app_config.dart';
@@ -19,6 +17,7 @@ import '../../core/data/payment.dart';
 import '../../core/utils/share_origin.dart';
 import '../../core/theme/theme_constants.dart';
 import 'printer_launcher.dart';
+import 'receipt_pdf_builder.dart';
 import 'data/make_payment_repository.dart' show ReceiptTax;
 import '../search/data/search_repository.dart';
 import '../customer/customer_details_screen.dart';
@@ -233,94 +232,74 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen>
     return lines;
   }
 
-  /// Builds the SHARE PDF text — mirrors the existing app's share layout
-  /// (`savePdf`), which is DIFFERENT from the thermal print: dashed separators,
-  /// Title-case 15-char labels, "Mobile No." instead of "Account Number", the
-  /// broadband block directly under the customer name, no "Total Paid" line, and
-  /// "Due Amount"/"Out Amount" always present. Group B (printer header1/header2 +
-  /// footer1/footer2, CRF/CAF, taxes) is omitted until sourced from the backend.
-  /// See server docs/RECEIPT_SHARE_FLOW.md.
-  List<String> _buildSharePdfLines() {
+  /// SHARE PDF (Design A - Brand header, see receipt_pdf_builder.dart).
+  /// Same fields as before: customer block (broadband id/amount when present),
+  /// receipt no., last paid date, bill for, bill amount, GST lines, due / out
+  /// amount, discount and the paid amount.
+  Future<Uint8List> _buildPdfBytes() {
     final c = widget.customer;
     final p = widget.payment;
-    const line = '--------------------------------'; // 32 dashes (Android savePdf)
-
-    String fld(String label, String value) => '${label.padRight(15)}:$value';
-    String money(double v) => v.toStringAsFixed(2);
 
     final isBroadband = c.broadbandUserId.trim().isNotEmpty;
     final isCombined = isBroadband && c.customerType.trim() == '2';
     final isBroadbandOnly = isBroadband && !isCombined;
     final stbPaid = widget.stbPaidAmount;
     final bbPaid = widget.broadbandPaidAmount;
-    final billAmt = money(widget.billAmount); // from mpay response (Android parity)
-    final addr = c.address.replaceAll('\n', ' ');
+    final addr = c.address.replaceAll('\n', ' ').trim();
 
-    // Date mirrors Android's Date.toString() reorder: "EEE MMM dd yyyy HH:mm:ss".
-    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final d = p.paymentDate;
     String p2(int n) => n.toString().padLeft(2, '0');
-    final dateStr = '${wd[d.weekday - 1]} ${mon[d.month - 1]} ${p2(d.day)} '
-        '${d.year} ${p2(d.hour)}:${p2(d.minute)}:${p2(d.second)}';
+    final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    final dateStr = '${p2(d.day)} ${mon[d.month - 1]} ${d.year}, '
+        '${p2(h12)}:${p2(d.minute)} ${d.hour < 12 ? 'AM' : 'PM'}';
 
-    final lines = <String>[];
-    lines.add(line);
-    lines.add(' PAYMENT RECEIPT ');
-    lines.add(line);
-    lines.add(dateStr);
-    lines.add(line);
-    lines.add(fld('Customer Name', c.name));
-    if (isBroadband) {
-      lines.add(fld('BroadBand ID', c.broadbandUserId));
-      if (!isBroadbandOnly) {
-        lines.add(fld('BroadBand Amt', money(bbPaid)));
-      }
-    }
-    lines.add(fld('Lco Customer Id', c.altCustomNumber)); // alt_custom_number
-    if (addr.isNotEmpty) lines.add(fld('Address', addr));
-    lines.add(fld('Mobile No.', c.primaryMobileNumber));
-    lines.add(fld('Receipt No.', p.transactionId));
-    if (c.lastPaidDate.trim().isNotEmpty) {
-      lines.add(fld('Last Paid Date', c.lastPaidDate));
-    }
-    if (c.billMonth.trim().isNotEmpty) lines.add(fld('Bill For', c.billMonth));
-    lines.add(fld(isBroadbandOnly ? 'Broadband Amt' : 'Paid Amount',
-        money(isBroadbandOnly ? bbPaid : stbPaid)));
-    lines.add(line);
-    lines.add(fld('Bill Amount', billAmt));
-    // A-B5: GST lines (Android DisplayPaymentDetails_Fragment :701-718:
-    // name + 11 spaces + ":" + value, only online, raw value > 0).
-    for (final t in _screenTaxes) {
-      lines.add('${t.name}           :${_taxValue(t)}');
-    }
-    lines.add(fld('Due Amount', money(widget.dueAmount)));
-    lines.add(fld('Out Amount', money(widget.outAmount)));
-    if (widget.discountAmount > 0) {
-      lines.add(fld('Discount Amount', money(widget.discountAmount)));
-    }
-    lines.add(line);
-    return lines;
-  }
+    final paidLabel = isBroadbandOnly ? 'Broadband Amt' : 'Paid Amount';
+    final paidValue = ReceiptPdfBuilder.rs(isBroadbandOnly ? bbPaid : stbPaid);
 
-  Future<Uint8List> _buildPdfBytes() async {
-    final pdf = pw.Document();
-    final mono = pw.Font.courier();
-    final lines = _buildSharePdfLines();
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a5, // Android share PDF uses A5
-        build: (_) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            for (final l in lines)
-              pw.Text(l, style: pw.TextStyle(font: mono, fontSize: 10)),
-          ],
-        ),
-      ),
+    return ReceiptPdfBuilder.build(
+      title: 'PAYMENT RECEIPT',
+      reference: p.transactionId,
+      headlineLabel: paidLabel,
+      headlineValue: paidValue,
+      badge: 'PAID',
+      sections: [
+        ReceiptPdfSection('Customer details', [
+          ReceiptPdfRow('Customer Name', ReceiptPdfBuilder.text(c.name)),
+          if (isBroadband)
+            ReceiptPdfRow('BroadBand ID', c.broadbandUserId),
+          if (isBroadband && !isBroadbandOnly)
+            ReceiptPdfRow('BroadBand Amt', ReceiptPdfBuilder.rs(bbPaid)),
+          ReceiptPdfRow(
+              'Lco Customer Id', ReceiptPdfBuilder.text(c.altCustomNumber)),
+          if (addr.isNotEmpty) ReceiptPdfRow('Address', addr),
+          ReceiptPdfRow(
+              'Mobile No.', ReceiptPdfBuilder.text(c.primaryMobileNumber)),
+        ]),
+        ReceiptPdfSection('Payment details', [
+          ReceiptPdfRow('Receipt No.', ReceiptPdfBuilder.text(p.transactionId)),
+          ReceiptPdfRow('Payment Date', dateStr),
+          if (c.lastPaidDate.trim().isNotEmpty)
+            ReceiptPdfRow('Last Paid Date', c.lastPaidDate.trim()),
+          if (c.billMonth.trim().isNotEmpty)
+            ReceiptPdfRow('Bill For', c.billMonth.trim()),
+        ]),
+        ReceiptPdfSection('Bill summary', [
+          ReceiptPdfRow('Bill Amount', ReceiptPdfBuilder.rs(widget.billAmount)),
+          // A-B5: GST lines (only online, raw value > 0).
+          for (final t in _screenTaxes)
+            ReceiptPdfRow(t.name, ReceiptPdfBuilder.rs(_taxValue(t))),
+          ReceiptPdfRow('Due Amount', ReceiptPdfBuilder.rs(widget.dueAmount)),
+          ReceiptPdfRow('Out Amount', ReceiptPdfBuilder.rs(widget.outAmount)),
+          if (widget.discountAmount > 0)
+            ReceiptPdfRow(
+                'Discount Amount', ReceiptPdfBuilder.rs(widget.discountAmount)),
+        ], shaded: true),
+      ],
+      totalLabel: paidLabel,
+      totalValue: paidValue,
     );
-    return pdf.save();
   }
 
   // ── Share ──────────────────────────────────────────────────────────────────

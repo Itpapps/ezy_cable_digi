@@ -483,7 +483,9 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen>
               _infoCard(
                 title: 'CUSTOMER INFO',
                 rows: [
-                  ('Account No',      c.lcoCustomerId), // customer_id (Android custId)
+                  // Account number = customnumber (altCustomerId), the value the
+                  // "Account Number" search matches — not the internal customer_id.
+                  ('Account No',      c.altCustomerId.trim().isEmpty ? 'NA' : c.altCustomerId),
                   ('Customer Type',   c.customerTypeLabel),
                   ('Customer Name',   c.name),
                   ('NickName',        c.nickName.isEmpty ? 'NA' : c.nickName),

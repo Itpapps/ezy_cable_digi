@@ -907,8 +907,8 @@ class _PaymentOptionsScreenState extends State<PaymentOptionsScreen>
               ? 'Amount to Collect (STB) (₹)'
               : 'Amount to collect (₹) *',
           t: t,
-          // Android: STB et_amount is disabled for BroadBand-only customers AND
-          // for LCO-deposit dealers (useLcoDeposit==1) — pinned to full pending.
+          // Android: STB et_amount is disabled for BroadBand-only customers and
+          // while a discount/penalty scheme is applied (see amountLocked).
           enabled: !_ctrl.isBroadbandOnly && !_ctrl.amountLocked,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           // Android :441: max 7 characters including the dot, 2 decimals.

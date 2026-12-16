@@ -6,7 +6,7 @@ import 'package:ezy_cable_digi/features/reports/monthly_report_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:lottie/lottie.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/data/customer.dart';
 import '../payment/payment_options_screen.dart';
@@ -125,6 +125,18 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
   int _selectedTab = 0;
   bool _statsCollapsed = false;
 
+  /// "Tue, 24 Nov · Good afternoon" — the small line above the business name.
+  static String _greetingLine() {
+    final now = DateTime.now();
+    final h = now.hour;
+    final part = h < 12
+        ? 'Good morning'
+        : h < 17
+        ? 'Good afternoon'
+        : 'Good evening';
+    return '${DateFormat('EEE, d MMM').format(now)} · $part';
+  }
+
   // D-B1 / Android DashboardHomeFragment :261-283 — user-type gating.
   //  DEALER/ADMIN: everything. EMPLOYEE: hides ll1 (Due / Month Billing /
   //  Onetime). SERVICE: no DashboardDetails call; hides ll1 + ll2 (all money
@@ -141,6 +153,11 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
   // fast (shrinkWrap lists build every item). Resets to 30 on feed switch.
   static const int _feedPage = 30;
   int _feedShown = _feedPage;
+
+  /// Text/outline colour for things drawn straight on the feed background
+  /// (blue in the classic theme, light in Premium Light).
+  Color get _feedFg =>
+      AppThemeConst.of(context).isLight ? AppColors.primary : Colors.white;
 
   /// Wraps a feed list with a display cap + a "Load more" footer.
   /// [cap] — Android hard-caps some dashboard feeds (unpaid + complaints at 10,
@@ -168,10 +185,8 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                 icon: const Icon(Icons.expand_more, size: 18),
                 label: Text('Load more (${total - shown} more)'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: BorderSide(
-                    color: AppColors.primary.withValues(alpha: 0.4),
-                  ),
+                  foregroundColor: _feedFg,
+                  side: BorderSide(color: _feedFg.withValues(alpha: 0.4)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
@@ -439,42 +454,33 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // ── itp label ─────────────────────────────────────────────────
+                          // ── Date + greeting, then the business name ──────────
+                          Text(
+                            _greetingLine(),
+                            style: TextStyle(
+                              color: t.headingText.withValues(alpha: 0.75),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
                           Row(
                             children: [
                               // Name first, the collapse toggle right after it
                               // (Flexible: a long name still ellipsizes).
                               Flexible(
-                                child: Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      // "Hello" lighter, the name bold.
-                                      TextSpan(
-                                        text: 'Hello ',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w500,
-                                          color: t.headingText
-                                              .withValues(alpha: 0.80),
-                                        ),
-                                      ),
-                                      TextSpan(
-                                        text: SessionService
-                                                .instance
-                                                .businessName
-                                                .isNotEmpty
-                                            ? SessionService
-                                                .instance.businessName
-                                            : 'itp',
-                                      ),
-                                    ],
-                                  ),
+                                child: Text(
+                                  SessionService
+                                          .instance.businessName.isNotEmpty
+                                      ? SessionService.instance.businessName
+                                      : 'itp',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: t.headingText,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.3,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.2,
                                   ),
                                 ),
                               ),
@@ -495,13 +501,18 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                     ? 'Show summary'
                                     : 'Hide summary',
                                 visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 26,
+                                  height: 26,
+                                ),
+                                padding: EdgeInsets.zero,
                                 style: IconButton.styleFrom(
                                   backgroundColor: t.isLight
                                       ? const Color(0xFF1A3C6E)
                                           .withValues(alpha: 0.08)
-                                      : Colors.white.withValues(alpha: 0.16),
+                                      : Colors.white.withValues(alpha: 0.18),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                 ),
                               ),
@@ -598,7 +609,6 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                     child: _KpiHeroCard(
                                       title: 'Collections',
                                       amount: _dash.collectionsText,
-                                      lottieAsset: 'assets/Growth Chart.json',
                                       // Android parity: Collections card tap opens the
                                       // Employee Collection report (Report_EmpCollect →
                                       // MonthlyReportScreen), same target as the Monthly
@@ -862,146 +872,150 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
   }
 
   Widget _buildFeedSection() {
-    return Container(
-      width: double.infinity,
-      // Clip the scrolling feed to the rounded shape so cards never paint past
-      // the card's rounded corners (esp. the bottom corners / landscape). The
-      // shadow is drawn by the decoration behind the clip, so it stays intact.
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
+    final t = AppThemeConst.of(context);
+    void select(_FeedType f, VoidCallback load) {
+      setState(() {
+        _feed = f;
+        _feedShown = _feedPage;
+      });
+      load();
+    }
+
+    final chips = <Widget>[
+      _FeedChip(
+        label: 'Complaints',
+        selected: _feed == _FeedType.complaints,
+        count: _dash.complaintsLoaded ? _dash.complaints.length : null,
+        onTap: () => select(
+          _FeedType.complaints,
+          () => _dash.loadComplaints(force: true),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      // D-B1: SERVICE gets Complaints + Nearest only (Android ll_tabs GONE →
+      // ll_tabs1).
+      if (!_isService)
+        _FeedChip(
+          label: 'Unpaid',
+          selected: _feed == _FeedType.unpaid,
+          // Dashboard-owned fetch (force = fresh each tap, like Complaints).
+          // Decoupled from CustomerListProvider so the Customer List screen's
+          // filters never bleed in.
+          onTap: () =>
+              select(_FeedType.unpaid, () => _dash.loadUnpaid(force: true)),
+        ),
+      _FeedChip(
+        label: 'Nearest',
+        selected: _feed == _FeedType.nearest,
+        onTap: () =>
+            select(_FeedType.nearest, () => _dash.loadNearest(force: true)),
+      ),
+      if (!_isService) // D-B1
+        _FeedChip(
+          label: 'PayLater',
+          selected: _feed == _FeedType.payLater,
+          onTap: () =>
+              select(_FeedType.payLater, () => _dash.loadPayLater(force: true)),
+        ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Segmented tab bar — its own white card; equal-width tabs.
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: t.isLight ? Border.all(color: t.inputBorderColor) : null,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < chips.length; i++) ...[
+                if (i > 0) const SizedBox(width: 4),
+                Expanded(child: chips[i]),
+              ],
+            ],
+          ),
+        ),
+        // Refresh feedback: a 2px slot that never moves the list. Driven only
+        // by the SELECTED feed's own loading flag; first load still shows the
+        // _FeedSkeleton.
+        SizedBox(
+          height: 2,
+          child: _selectedFeedRefreshing
+              ? LinearProgressIndicator(
+                  minHeight: 2,
+                  backgroundColor: Colors.transparent,
+                  color: t.isLight ? t.accent : Colors.white,
+                  semanticsLabel: 'Refreshing',
+                )
+              : null,
+        ),
+        if (_feed == _FeedType.complaints)
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-            // Segmented tab bar: a soft track, the selected tab is a raised
-            // white pill. Still scrolls sideways on narrow phones.
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F4FA),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: [
-                  _FeedChip(
-                    label: 'Complaints',
-                    selected: _feed == _FeedType.complaints,
-                    onTap: () {
-                      setState(() {
-                        _feed = _FeedType.complaints;
-                        _feedShown = _feedPage;
-                      });
-                      _dash.loadComplaints(force: true);
-                    },
+            padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Open complaints',
+                    style: TextStyle(
+                      color: t.headingText,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  // D-B1: SERVICE gets Complaints + Nearest only (Android
-                  // ll_tabs GONE → ll_tabs1).
-                  if (!_isService) ...[
-                  const SizedBox(width: 4),
-                  _FeedChip(
-                    label: 'Unpaid',
-                    selected: _feed == _FeedType.unpaid,
-                    onTap: () {
-                      setState(() {
-                        _feed = _FeedType.unpaid;
-                        _feedShown = _feedPage;
-                      });
-                      // Dashboard-owned fetch (force = fresh each tap, like the
-                      // Complaints tab). Decoupled from CustomerListProvider so
-                      // the Customer List screen's filters never bleed in.
-                      _dash.loadUnpaid(force: true);
-                    },
+                ),
+                // Opens the Complaints tab (same as the bottom bar).
+                GestureDetector(
+                  onTap: () {
+                    if (MainNav.tabAllowed(context, 1)) setTab(1);
+                  },
+                  child: Text(
+                    'View all',
+                    style: TextStyle(
+                      color: t.headingText,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  ],
-                  const SizedBox(width: 4),
-                  _FeedChip(
-                    label: 'Nearest',
-                    selected: _feed == _FeedType.nearest,
-                    onTap: () {
-                      setState(() {
-                        _feed = _FeedType.nearest;
-                        _feedShown = _feedPage;
-                      });
-                      _dash.loadNearest(force: true);
-                    },
-                  ),
-                  if (!_isService) ...[ // D-B1
-                  const SizedBox(width: 4),
-                  _FeedChip(
-                    label: 'PayLater',
-                    selected: _feed == _FeedType.payLater,
-                    onTap: () {
-                      setState(() {
-                        _feed = _FeedType.payLater;
-                        _feedShown = _feedPage;
-                      });
-                      _dash.loadPayLater(force: true);
-                    },
-                  ),
-                  ],
-                ],
-              ),
+                ),
+              ],
             ),
-            ),
-          ),
-          // Refresh feedback. The divider slot is reused so the layout height is
-          // IDENTICAL in both states (1px) — the list never moves. Driven only by
-          // the SELECTED feed's own loading flag, so KPI/wallet requests (which
-          // run concurrently and render in the cards above) can never show or
-          // hide it. Shown for refreshes only; first load still gets the
-          // existing _FeedSkeleton, which is untouched.
-          SizedBox(
-            height: 1,
-            child: _selectedFeedRefreshing
-                ? LinearProgressIndicator(
-                    minHeight: 1, // default is 4.0 — would shift the list by 3px
-                    backgroundColor: AppThemeConst.of(context).dividerColor,
-                    color: AppThemeConst.of(context).accent,
-                    semanticsLabel: 'Refreshing',
-                  )
-                : const Divider(
-                    height: 1, thickness: 0.6, indent: 12, endIndent: 12),
-          ),
-          // The feed fills the remaining card height and is the ONLY thing that
-          // scrolls (the tab chips above stay fixed). LayoutBuilder + a viewport
-          // min-height keeps the empty/error messages vertically CENTERED (restored)
-          // while still scrolling when the list is tall — and nothing overflows the
-          // bounded slot. Replaces the old MediaQuery min-height.
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-                    child: _feed == _FeedType.unpaid
-                        ? _buildUnpaidFeed()
-                        : _feed == _FeedType.complaints
-                        ? _buildComplaintsFeed()
-                        : _feed == _FeedType.payLater
-                        ? _buildPayLaterFeed()
-                        : _buildNearestFeed(),
-                  ),
+          )
+        else
+          const SizedBox(height: 10),
+        // The feed fills the remaining height and is the ONLY thing that
+        // scrolls (the tabs above stay fixed). LayoutBuilder + a viewport
+        // min-height keeps the empty/error messages vertically centred.
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: _feed == _FeedType.unpaid
+                      ? _buildUnpaidFeed()
+                      : _feed == _FeedType.complaints
+                      ? _buildComplaintsFeed()
+                      : _feed == _FeedType.payLater
+                      ? _buildPayLaterFeed()
+                      : _buildNearestFeed(),
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1154,18 +1168,25 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
   }
 
   Widget _feedMessage(IconData icon, String text, {VoidCallback? onRetry}) {
+    // The feed now sits on the page background (blue in the classic theme).
+    final light = AppThemeConst.of(context).isLight;
+    final fg = light ? AppColors.primary : Colors.white;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Center(
         child: Column(
           children: [
-            Icon(icon, color: Colors.black26, size: 34),
+            Icon(
+              icon,
+              color: light ? Colors.black26 : Colors.white54,
+              size: 34,
+            ),
             const SizedBox(height: 8),
             Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.black45,
+              style: TextStyle(
+                color: light ? Colors.black45 : Colors.white70,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1176,10 +1197,8 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                 icon: const Icon(Icons.refresh, size: 16),
                 label: const Text('Retry'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: BorderSide(
-                    color: AppColors.primary.withValues(alpha: 0.4),
-                  ),
+                  foregroundColor: fg,
+                  side: BorderSide(color: fg.withValues(alpha: 0.4)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
@@ -1206,8 +1225,8 @@ class _FeedSkeleton extends StatelessWidget {
           height: 78,
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFEFF3FB),
-            borderRadius: BorderRadius.circular(16),
+            color: Colors.white.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: const Color(0xFFE2E8F5)),
           ),
           padding: const EdgeInsets.all(14),
@@ -1232,7 +1251,7 @@ class _FeedSkeleton extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// KPI hero card — Collections (big, tappable, Lottie) + the other amounts as
+// KPI hero card — Collections (big, tappable, trend line) + the other amounts as
 // small glass tiles inside the same card. Presentation only: titles, values
 // and visibility rules come from the dashboard exactly as before.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1244,50 +1263,30 @@ class _MiniStatData {
   const _MiniStatData(this.title, this.amount, this.subtitle, this.dot);
 }
 
-class _KpiHeroCard extends StatefulWidget {
+class _KpiHeroCard extends StatelessWidget {
   final String title;
   final String amount;
-  final String lottieAsset;
   final VoidCallback onTap;
   final List<_MiniStatData> stats;
 
-  /// LCO Wallet (null = hidden) — its own full-width glassy green tile.
+  /// LCO Wallet (null = hidden) — its own full-width tile under the others.
   final _MiniStatData? wallet;
 
   const _KpiHeroCard({
     required this.title,
     required this.amount,
-    required this.lottieAsset,
     required this.onTap,
     required this.stats,
     this.wallet,
   });
 
-  @override
-  State<_KpiHeroCard> createState() => _KpiHeroCardState();
-}
-
-class _KpiHeroCardState extends State<_KpiHeroCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(vsync: this);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _replay() {
-    _controller.reset();
-    _controller.forward();
-  }
-
   /// "₹2683.00" → bold "₹2683" + smaller ".00". Text is unchanged.
   static TextSpan _amountSpan(String amount) {
     const big = TextStyle(
-      fontSize: 24,
+      fontSize: 28,
       color: Colors.white,
       fontWeight: FontWeight.w900,
+      letterSpacing: 0.2,
     );
     final dot = amount.lastIndexOf('.');
     if (dot <= 0 || dot == amount.length - 1) {
@@ -1300,9 +1299,9 @@ class _KpiHeroCardState extends State<_KpiHeroCard>
         TextSpan(
           text: amount.substring(dot),
           style: TextStyle(
-            fontSize: 15,
+            fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Colors.white.withValues(alpha: 0.85),
+            color: Colors.white.withValues(alpha: 0.80),
           ),
         ),
       ],
@@ -1310,20 +1309,20 @@ class _KpiHeroCardState extends State<_KpiHeroCard>
   }
 
   Widget _tiles() {
-    final tiles = [for (final s in widget.stats) _MiniStat(data: s)];
+    final tiles = [for (final s in stats) _MiniStat(data: s)];
     Widget row(List<Widget> items) => IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(child: items[i]),
-              ],
-            ],
-          ),
-        );
-    // Up to 3 tiles share one row; 4 (with LCO Wallet) become 2 × 2 so the
-    // amounts stay readable on small phones.
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: items[i]),
+          ],
+        ],
+      ),
+    );
+    // Up to 3 tiles share one row; more become 2 × 2 so the amounts stay
+    // readable on small phones.
     if (tiles.length <= 3) return row(tiles);
     return Column(
       children: [
@@ -1336,436 +1335,284 @@ class _KpiHeroCardState extends State<_KpiHeroCard>
 
   @override
   Widget build(BuildContext context) {
+    final t = AppThemeConst.of(context);
     const radius = 22.0;
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1E3A8A), Color(0xFF2F4FD0), Color(0xFF5B5FEF)],
-          stops: [0.0, 0.55, 1.0],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius - 1),
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Collections — only this part is tappable (as before the
-                  // Due / Billing / Onetime / Wallet amounts have no action).
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      _replay();
-                      widget.onTap();
-                    },
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              // Android parity: truncate large amounts with
-                              // "…" instead of shrinking the text. Same text;
-                              // only the decimals (".00") are drawn smaller.
-                              Text.rich(
-                                _amountSpan(widget.amount),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        SizedBox(
-                          width: 46,
-                          height: 46,
-                          child: Lottie.asset(
-                            widget.lottieAsset,
-                            controller: _controller,
-                            fit: BoxFit.contain,
-                            repeat: false,
-                            onLoaded: (composition) {
-                              _controller.duration = composition.duration;
-                              _controller.forward(); // play once on load
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (widget.stats.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    _tiles(),
-                  ],
-                  if (widget.wallet != null) ...[
-                    const SizedBox(height: 8),
-                    _WalletTile(data: widget.wallet!),
-                  ],
+        // Blue theme: frosted glass on the blue page. Premium Light keeps a
+        // solid blue gradient so the card still stands out on the light page.
+        gradient: t.isLight
+            ? const LinearGradient(
+                colors: [
+                  Color(0xFF1E3A8A),
+                  Color(0xFF2F4FD0),
+                  Color(0xFF5B5FEF),
                 ],
+                stops: [0.0, 0.55, 1.0],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : LinearGradient(
+                colors: [
+                  Colors.white.withValues(alpha: 0.20),
+                  Colors.white.withValues(alpha: 0.08),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Collections — only this part is tappable (the Due / Billing /
+          // Onetime / Wallet amounts have no action, as before).
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      // Large amounts truncate with "…" (Android parity);
+                      // only the decimals are drawn smaller.
+                      Text.rich(
+                        _amountSpan(amount),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Decorative trend line (replaces the old Lottie chart).
+                const SizedBox(
+                  width: 92,
+                  height: 36,
+                  child: CustomPaint(painter: _SparklinePainter()),
+                ),
+              ],
             ),
+          ),
+          if (stats.isNotEmpty) ...[const SizedBox(height: 14), _tiles()],
+          if (wallet != null) ...[
+            const SizedBox(height: 8),
+            _WalletTile(data: wallet!),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-/// LCO Wallet — full-width frosted-glass tile with a green accent: wallet
-/// badge, title + amount, "Available" pill and a soft green wave.
+/// Soft white trend line with an end dot (decoration only, not real data).
+class _SparklinePainter extends CustomPainter {
+  const _SparklinePainter();
+
+  static const _ys = [0.80, 0.62, 0.70, 0.50, 0.58, 0.40, 0.46, 0.12];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pts = [
+      for (var i = 0; i < _ys.length; i++)
+        Offset(size.width * i / (_ys.length - 1), size.height * _ys[i]),
+    ];
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 1; i < pts.length; i++) {
+      final p = pts[i - 1];
+      final c = pts[i];
+      final mx = (p.dx + c.dx) / 2;
+      path.cubicTo(mx, p.dy, mx, c.dy, c.dx, c.dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(pts.last, 3.5, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_SparklinePainter oldDelegate) => false;
+}
+
+/// LCO Wallet — full-width glass tile: wallet badge, title + amount and the
+/// "Available" pill.
 class _WalletTile extends StatelessWidget {
   final _MiniStatData data;
   const _WalletTile({required this.data});
 
-  static const Color _green = Color(0xFF22C55E);
-
   @override
   Widget build(BuildContext context) {
-    const radius = 16.0;
     return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.22),
-            Colors.white.withValues(alpha: 0.08),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.38),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: _green.withValues(alpha: 0.22),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.20)),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius - 1),
-        child: Stack(
-          children: [
-            // Soft green wave along the bottom (decoration only).
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 24,
-              child: IgnorePointer(
-                child: CustomPaint(painter: _GlassWavePainter(
-                  Color(0xFF4ADE80),
-                  Color(0xFF34D399),
-                )),
-              ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(10),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: const Icon(
+              Icons.account_balance_wallet_outlined,
+              color: Color(0xFF16A34A),
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  data.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    data.amount,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (data.subtitle.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(20),
+              ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Glass badge with the wallet icon.
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 6,
+                    height: 6,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFF7FFF9), Color(0xFFD1FAE5)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.8),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.account_balance_wallet_outlined,
-                      color: Color(0xFF16A34A),
-                      size: 19,
+                      color: data.dot,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 1,
-                    height: 26,
-                    color: Colors.white.withValues(alpha: 0.35),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          data.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            data.amount,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFFBBF7D0), // light green
-                            ),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(width: 5),
+                  Text(
+                    data.subtitle,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  if (data.subtitle.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF14532D).withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: const Color(0xFF86EFAC).withValues(alpha: 0.6),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: data.dot,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            data.subtitle,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                 ],
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
 }
 
-/// Soft two-layer wave along the bottom of a glass tile (decoration only).
-class _GlassWavePainter extends CustomPainter {
-  final Color back;
-  final Color front;
-  const _GlassWavePainter(this.back, this.front);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final backPath = Path()
-      ..moveTo(0, h * 0.75)
-      ..quadraticBezierTo(w * 0.45, h * 0.05, w * 0.70, h * 0.45)
-      ..quadraticBezierTo(w * 0.85, h * 0.70, w, h * 0.30)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      backPath,
-      Paint()..color = back.withValues(alpha: 0.16),
-    );
-    final frontPath = Path()
-      ..moveTo(0, h * 0.95)
-      ..quadraticBezierTo(w * 0.50, h * 0.35, w * 0.78, h * 0.70)
-      ..quadraticBezierTo(w * 0.90, h * 0.85, w, h * 0.60)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      frontPath,
-      Paint()..color = front.withValues(alpha: 0.22),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_GlassWavePainter oldDelegate) =>
-      oldDelegate.back != back || oldDelegate.front != front;
-}
-
-/// Due Amount / Month Billing / Onetime Charges — small frosted-glass tile in
-/// the LCO Wallet style, tinted with its own accent (the tile's dot colour):
-/// glowing dot, light-accent amount, accent glow and a soft accent wave.
-/// Same compact size as before so all three still fit one row.
+/// Due Amount / Month Billing / Onetime Charges — small glass tile: coloured
+/// dot + title, white amount underneath.
 class _MiniStat extends StatelessWidget {
   final _MiniStatData data;
   const _MiniStat({required this.data});
 
   @override
   Widget build(BuildContext context) {
-    const radius = 14.0;
-    final accent = data.dot;
     return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 8, 9),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.22),
-            Colors.white.withValues(alpha: 0.08),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.34)),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: 0.20),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.20)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: data.dot,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  data.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              data.amount,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
           ),
         ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius - 1),
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 16,
-              child: IgnorePointer(
-                child: CustomPaint(painter: _GlassWavePainter(accent, accent)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      // Glowing accent dot (as the wallet's pill dot).
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: accent,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.7),
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: accent.withValues(alpha: 0.8),
-                              blurRadius: 5,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          data.title,
-                          // 2 lines (as the old cards) so narrow phones don't
-                          // cut it.
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            height: 1.15,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      data.amount,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        // Light tint of the accent (wallet: light green).
-                        color: Color.lerp(accent, Colors.white, 0.6),
-                      ),
-                    ),
-                  ),
-                  if (data.subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 1),
-                    Text(
-                      data.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -1792,22 +1639,21 @@ class _QuickActionTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Padding(
-        // Intrinsic width — no hard fixed width so text fits in one line
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: SizedBox(
+        width: 70,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: colors,
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
                     color: colors.last.withValues(alpha: 0.30),
@@ -1816,19 +1662,20 @@ class _QuickActionTile extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Icon(icon, color: Colors.white, size: 21),
+              child: Icon(icon, color: Colors.white, size: 22),
             ),
             const SizedBox(height: 6),
+            // Two lines like the design ("Download / Data").
             Text(
               label,
               textAlign: TextAlign.center,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
-                height: 1.2,
+                height: 1.15,
               ),
             ),
           ],
@@ -1839,65 +1686,73 @@ class _QuickActionTile extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Feed Filter Chip — one tab of the segmented bar (selected = raised pill).
+// Feed Filter Chip — one tab of the segmented bar (selected = soft pill,
+// optional count badge).
 // ─────────────────────────────────────────────────────────────────────────────
 class _FeedChip extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final int? count;
 
   const _FeedChip({
     required this.label,
     required this.selected,
     required this.onTap,
+    this.count,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
+          color: selected ? const Color(0xFFEAF0FB) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (selected)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Icon(Icons.check, size: 13, color: AppColors.primary),
-              ),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? AppColors.primary : Colors.black54,
-              ),
-            ),
-            if (!selected)
-              const Padding(
-                padding: EdgeInsets.only(left: 4),
-                child: Icon(
-                  Icons.keyboard_arrow_down,
-                  size: 14,
-                  color: Colors.black45,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected
+                      ? const Color(0xFF14213D)
+                      : const Color(0xFF6B7385),
                 ),
               ),
-          ],
+              if (count != null && count! > 0) ...[
+                const SizedBox(width: 6),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 18),
+                  height: 18,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E3A8A),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -1945,26 +1800,73 @@ class _TicketCard extends StatelessWidget {
         item.statusLabel ?? (isAssigned ? 'ASSIGNED' : 'INPROCESS');
     final statusColor = _statusColor(statusText);
 
-    final initial = item.name.trim().isEmpty
+    // "Hrithik Test" → "HT"; one word → first letter.
+    final words = item.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final initials = words.isEmpty
         ? '?'
-        : item.name.trim()[0].toUpperCase();
+        : words.take(2).map((w) => w[0].toUpperCase()).join();
+
+    // "INPROCESS" → "Inprocess", "ASSIGNED" → "Assigned" (same text, softer case).
+    final pillText = statusText.isEmpty
+        ? statusText
+        : statusText[0].toUpperCase() + statusText.substring(1).toLowerCase();
+
+    // Description is stored as "Description : …" (also sent to the details
+    // screen); the card shows the value under its own label.
+    const descPrefix = 'Description : ';
+    final desc = item.description.startsWith(descPrefix)
+        ? item.description.substring(descPrefix.length)
+        : item.description;
+
+    Widget detail(String label, String value, {bool bold = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 100,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF8A93A6),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value.isEmpty ? '-' : value,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: const Color(0xFF14213D),
+                fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Container(
       margin: EdgeInsets.only(bottom: isLast ? 0 : 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE6ECF5)),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.07),
-            blurRadius: 14,
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(20),
         child: Stack(
           children: [
             Padding(
@@ -1972,67 +1874,75 @@ class _TicketCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Avatar + name + status
+                  // Avatar + name + status pill
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: 42,
+                        height: 42,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Color.lerp(statusColor, Colors.white, 0.25)!,
-                              statusColor,
-                            ],
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFDBA74), Color(0xFFEA580C)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          initial,
+                          initials,
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
-                            fontSize: 16,
+                            fontSize: 14,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15.5,
+                            color: Color(0xFF14213D),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              'Name : ${item.name}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14,
-                                color: Colors.black87,
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: statusColor,
+                                shape: BoxShape.circle,
                               ),
                             ),
-                            const SizedBox(height: 5),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: statusColor.withValues(alpha: 0.30),
+                            const SizedBox(width: 5),
+                            Text(
+                              pillText,
+                              style: TextStyle(
+                                color: Color.lerp(
+                                  statusColor,
+                                  Colors.black,
+                                  0.25,
                                 ),
-                              ),
-                              child: Text(
-                                'Status : $statusText',
-                                style: TextStyle(
-                                  color: statusColor,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 10.5,
-                                ),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11,
                               ),
                             ),
                           ],
@@ -2041,46 +1951,19 @@ class _TicketCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  // Details panel: ticket id, description, LCO customer id
+                  // Details panel: description, LCO customer id, ticket no.
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F8FD),
-                      borderRadius: BorderRadius.circular(12),
+                      color: const Color(0xFFF4F6FA),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          item.ticketId,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12.5,
-                            color: AppColors.primary,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item.description,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.black54,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'LCO Customer ID : ${item.customerId}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.black45,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        detail('Description', desc, bold: true),
+                        detail('LCO Customer ID', item.customerId, bold: true),
+                        detail('CTS No.', item.ticketId, bold: true),
                       ],
                     ),
                   ),
@@ -2092,13 +1975,14 @@ class _TicketCard extends StatelessWidget {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF1E40AF), Color(0xFF3B5BDB)],
+                              colors: [Color(0xFF1E40AF), Color(0xFF3B6FE0)],
                             ),
                             borderRadius: BorderRadius.circular(14),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF1E40AF)
-                                    .withValues(alpha: 0.28),
+                                color: const Color(
+                                  0xFF1E40AF,
+                                ).withValues(alpha: 0.28),
                                 blurRadius: 10,
                                 offset: const Offset(0, 4),
                               ),
@@ -2126,20 +2010,20 @@ class _TicketCard extends StatelessWidget {
                                 if (ok == true) onRefresh?.call();
                               });
                             },
-                            icon: const Icon(Icons.edit_note_rounded, size: 18),
+                            icon: const Icon(Iconsax.edit_2, size: 17),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.transparent,
                               shadowColor: Colors.transparent,
                               foregroundColor: Colors.white,
                               elevation: 0,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              padding: const EdgeInsets.symmetric(vertical: 13),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               textStyle: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 13,
-                                letterSpacing: 0.3,
+                                fontSize: 13.5,
+                                letterSpacing: 0.2,
                               ),
                             ),
                             label: const Text('Update Status'),
@@ -2149,17 +2033,23 @@ class _TicketCard extends StatelessWidget {
                       const SizedBox(width: 10),
                       // Android map icon: directions to the customer.
                       Material(
-                        color: AppColors.primary.withValues(alpha: 0.10),
+                        color: const Color(0xFFF1F4FA),
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
                           onTap: () => _openMap(context),
-                          child: const SizedBox(
-                            width: 46,
-                            height: 46,
-                            child: Icon(
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFFDDE3F0),
+                              ),
+                            ),
+                            child: const Icon(
                               Iconsax.location,
-                              color: AppColors.primary,
+                              color: Color(0xFF1E40AF),
                               size: 20,
                             ),
                           ),
@@ -2176,7 +2066,7 @@ class _TicketCard extends StatelessWidget {
               top: 0,
               bottom: 0,
               child: IgnorePointer(
-                child: Container(width: 2.5, color: statusColor),
+                child: Container(width: 4, color: statusColor),
               ),
             ),
           ],

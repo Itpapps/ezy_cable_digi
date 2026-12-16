@@ -160,19 +160,8 @@ class _OfflinePaymentDialogState extends State<OfflinePaymentDialog> {
     if (d == null || !mounted) return;
     final now = DateTime.now();
     if (d.isBefore(DateTime(now.year, now.month, now.day))) {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Cheque Date Error!'),
-          content: const Text('Cheque date should not be before today.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
+      await _showAlert(
+          'Cheque Date Error!', 'Cheque date should not be before today.');
       return;
     }
     setState(() => _instrumentDate = d);
@@ -201,20 +190,10 @@ class _OfflinePaymentDialogState extends State<OfflinePaymentDialog> {
     if (_restrictPartial) {
       final total = double.tryParse(widget.initialAmount) ?? 0;
       if (amt < total) {
-        showDialog<void>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Invalid Amount!'),
-            content: const Text('Entered payable amount should be greater '
-                'than or equal to your pending amount'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('OK'),
-              ),
-            ],
-          ),
-        );
+        _showAlert(
+            'Invalid Amount!',
+            'Entered payable amount should be greater '
+                'than or equal to your pending amount');
         return;
       }
     }
@@ -246,140 +225,359 @@ class _OfflinePaymentDialogState extends State<OfflinePaymentDialog> {
     );
   }
 
+  // ── UI (presentation only — same style as the online Payment Confirmation
+  // dialog). State, validation and the returned OfflinePaymentResult are
+  // unchanged. ────────────────────────────────────────────────────────────────
+  static const _navy = Color(0xFF333399);
+  static const _red = Color(0xFFC60000);
+
+  /// Styled replacement for the two plain AlertDialogs (same title, message
+  /// and single OK button).
+  Future<void> _showAlert(String title, String message) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: _red.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.warning_amber_rounded,
+                    color: _red, size: 26),
+              ),
+              const SizedBox(height: 12),
+              Text(title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.black)),
+              const SizedBox(height: 6),
+              Text(message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 13.5, color: Colors.black87, height: 1.35)),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _navy,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('OK',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _fieldDecoration(String label, IconData icon) =>
+      InputDecoration(
+        labelText: label,
+        isDense: true,
+        prefixIcon: Icon(icon, size: 18, color: _navy),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: _navy, width: 1.5),
+        ),
+      );
+
+  /// CASH / BANK selector — sets the same `_method` as the old radios.
+  Widget _methodChip(String value, String label, IconData icon) {
+    final selected = _method == value;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _method = value),
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: selected ? _navy : _navy.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+                color: selected ? _navy : _navy.withValues(alpha: 0.2)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: selected ? Colors.white : _navy),
+              const SizedBox(width: 6),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? Colors.white : _navy)),
+              if (selected) ...[
+                const SizedBox(width: 6),
+                const Icon(Icons.check_circle, size: 16, color: Colors.white),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _schemeCard(String text, MaterialColor color, IconData icon) =>
+      Container(
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: color.shade50,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.shade200),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: color.shade700),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(text,
+                  style: TextStyle(
+                      color: color.shade800,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35)),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Dialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Payment: ${widget.customerName}',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Please select an option and enter amount below',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-            ),
-            if (_discountApplied) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  'Discount: ₹${widget.discountAmount} applied\n'
-                  'Amount after discount: ₹${widget.totalAfterDiscount}',
-                  style: TextStyle(color: Colors.green.shade800, fontSize: 12),
-                ),
-              ),
-            ],
-            if (_penaltyApplied) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  'Penalty: ₹${widget.penaltyAmount} added\n'
-                  'Amount after penalty: ₹${widget.totalAfterPenalty}',
-                  style: TextStyle(color: Colors.red.shade800, fontSize: 12),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
+            // ── Header ──
             Row(
               children: [
-                Expanded(
-                  child: RadioListTile<String>(
-                    title: const Text('CASH'),
-                    value: 'cash',
-                    groupValue: _method,
-                    onChanged: (v) => setState(() => _method = v ?? 'cash'),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: _navy.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
                   ),
+                  child: const Icon(Icons.payments_outlined,
+                      color: _navy, size: 22),
                 ),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: RadioListTile<String>(
-                    title: const Text('BANK'),
-                    value: 'bank',
-                    groupValue: _method,
-                    onChanged: (v) => setState(() => _method = v ?? 'bank'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Payment: ${widget.customerName}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.black),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Please select an option and enter amount below',
+                        style: TextStyle(
+                            fontSize: 12, color: Colors.grey.shade700),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const Divider(),
-            const Text('Please enter amount below:'),
+            if (_discountApplied)
+              _schemeCard(
+                  'Discount: ₹${widget.discountAmount} applied\n'
+                  'Amount after discount: ₹${widget.totalAfterDiscount}',
+                  Colors.green,
+                  Icons.local_offer_outlined),
+            if (_penaltyApplied)
+              _schemeCard(
+                  'Penalty: ₹${widget.penaltyAmount} added\n'
+                  'Amount after penalty: ₹${widget.totalAfterPenalty}',
+                  Colors.red,
+                  Icons.error_outline),
+            const SizedBox(height: 14),
+            // ── Method ──
+            Row(
+              children: [
+                _methodChip('cash', 'CASH', Icons.money_rounded),
+                const SizedBox(width: 10),
+                _methodChip('bank', 'BANK', Icons.account_balance_outlined),
+              ],
+            ),
+            const SizedBox(height: 14),
+            // ── Amount ──
+            const Text('Please enter amount below:',
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87)),
+            const SizedBox(height: 6),
             TextField(
               controller: _amountCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                border: UnderlineInputBorder(),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(
+                  fontSize: 20, fontWeight: FontWeight.w800, color: _navy),
+              decoration: InputDecoration(
+                isDense: true,
+                prefixText: '₹ ',
+                prefixStyle: const TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.w800, color: _navy),
+                filled: true,
+                fillColor: _navy.withValues(alpha: 0.04),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12)),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: _navy.withValues(alpha: 0.25)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: _navy, width: 1.5),
+                ),
               ),
             ),
+            // ── Bank fields ──
             if (_method == 'bank') ...[
               const SizedBox(height: 12),
               TextField(
                 controller: _chequeCtrl,
-                decoration: const InputDecoration(
-                  labelText: '* Cheque/DD No',
-                ),
+                decoration: _fieldDecoration(
+                    '* Cheque/DD No', Icons.confirmation_number_outlined),
               ),
+              const SizedBox(height: 10),
               TextField(
                 controller: _bankCtrl,
-                decoration: const InputDecoration(
-                  labelText: '* Bank Name',
-                ),
+                decoration: _fieldDecoration(
+                    '* Bank Name', Icons.account_balance_outlined),
               ),
+              const SizedBox(height: 10),
               TextField(
                 controller: _branchCtrl,
-                decoration: const InputDecoration(
-                  labelText: '* Branch',
+                decoration:
+                    _fieldDecoration('* Branch', Icons.location_city_outlined),
+              ),
+              const SizedBox(height: 10),
+              InkWell(
+                onTap: _pickDate,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.calendar_today, size: 16, color: _navy),
+                      const SizedBox(width: 10),
+                      const Text('* Instrument Date: ',
+                          style: TextStyle(
+                              fontSize: 13, color: Colors.black87)),
+                      const Spacer(),
+                      Text(
+                        _instrumentDate != null
+                            ? DateFormat('dd-MM-yyyy').format(_instrumentDate!)
+                            : 'SELECT',
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: _navy),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Text('* Instrument Date: '),
-                  TextButton.icon(
-                    onPressed: _pickDate,
-                    icon: const Icon(Icons.calendar_today, size: 16),
-                    label: Text(
-                      _instrumentDate != null
-                          ? DateFormat('dd-MM-yyyy').format(_instrumentDate!)
-                          : 'SELECT',
-                    ),
-                  ),
-                ],
-              ),
             ],
+            const SizedBox(height: 6),
+            // ── SMS ──
             CheckboxListTile(
               value: _sendSms,
               onChanged: (v) => setState(() => _sendSms = v ?? false),
-              title: const Text('Send SMS'),
+              title: const Text('Send SMS',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              secondary: const Icon(Icons.sms_outlined, color: _navy),
+              activeColor: _navy,
+              dense: true,
+              contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
             ),
             const SizedBox(height: 8),
+            // ── Actions ──
             Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('CANCEL'),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _red,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: const Text('CANCEL',
+                        style: TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w700)),
+                  ),
                 ),
-                ElevatedButton(
-                  onPressed: _submit,
-                  child: const Text(
-                    'DONE AND PAY',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _navy,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: const Text('DONE AND PAY',
+                        style: TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ],

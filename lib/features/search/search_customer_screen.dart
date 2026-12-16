@@ -1096,76 +1096,180 @@ class _OfflineSearchCard extends StatelessWidget {
     required this.onTap,
   });
 
+  // Status text is unchanged (flag 0/1/2); only colour is added.
+  String get _statusText => customer.flag == 0
+      ? 'Unpaid'
+      : customer.flag == 1
+      ? 'Paid (pending sync)'
+      : 'Synced';
+
+  Color get _statusColor => customer.flag == 0
+      ? const Color(0xFFDC2626)
+      : customer.flag == 1
+      ? const Color(0xFFD97706)
+      : const Color(0xFF16A34A);
+
   @override
   Widget build(BuildContext context) {
+    final name = customer.name.trim();
+    final initial = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
+    final radius = BorderRadius.circular(16);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                customer.name,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0D1B4B),
-                ),
-              ),
-              const SizedBox(height: 6),
-              _infoRow('CRF', customer.crfNumber),
-              _infoRow('LCO ID', customer.lcoCustId),
-              _infoRow('Mobile', customer.mobileNum),
-              _infoRow('Total Due', '₹${customer.totalAmount}'),
-              _infoRow(
-                'Status',
-                customer.flag == 0
-                    ? 'Unpaid'
-                    : customer.flag == 1
-                    ? 'Paid (pending sync)'
-                    : 'Synced',
-              ),
-              const SizedBox(height: 8),
-              if (customer.flag == 0)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: onTap,
-                    child: const Text(
-                      'Pay Now',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+      // Material so the InkWell ripple is visible (same onTap as before).
+      child: Material(
+        color: Colors.white,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: _statusColor, width: 4)),
+            ),
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Header: avatar · name · status chip ──
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: t.accent.withValues(alpha: 0.12),
+                      child: Text(
+                        initial,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: t.accent,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        customer.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0D1B4B),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _statusColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: _statusColor.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        _statusText,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: _statusColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-            ],
+                const SizedBox(height: 10),
+                // ── Details ──
+                _infoRow(Iconsax.document_text, 'CRF', customer.crfNumber),
+                _infoRow(Iconsax.user_tag, 'LCO ID', customer.lcoCustId),
+                _infoRow(Iconsax.call, 'Mobile', customer.mobileNum),
+                const SizedBox(height: 8),
+                Divider(height: 1, color: Colors.grey.withValues(alpha: 0.2)),
+                const SizedBox(height: 8),
+                // ── Footer: Total Due · Pay Now ──
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Total Due',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.black54,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '₹${customer.totalAmount}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF0D1B4B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (customer.flag == 0)
+                      ElevatedButton(
+                        onPressed: onTap,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: t.accent,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          'Pay Now',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _infoRow(String label, String value) {
+  Widget _infoRow(IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
+          Icon(icon, size: 14, color: Colors.black45),
+          const SizedBox(width: 6),
           SizedBox(
-            width: 80,
+            width: 58,
             child: Text(
               '$label:',
               style: const TextStyle(
@@ -1178,6 +1282,8 @@ class _OfflineSearchCard extends StatelessWidget {
           Expanded(
             child: Text(
               value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,

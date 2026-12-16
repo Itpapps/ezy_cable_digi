@@ -168,20 +168,7 @@ class _OfflineDashboardScreenState extends State<OfflineDashboardScreen> {
       }
       final toOnline = await showDialog<bool>(
         context: context,
-        builder: (dialogCtx) => AlertDialog(
-          title: const Text('Choose one!'),
-          content: const Text('Where do you want to proceed?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('Offline Dashboard'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(true),
-              child: const Text('Online Dashboard'),
-            ),
-          ],
-        ),
+        builder: (dialogCtx) => _chooseOneDialog(dialogCtx),
       );
       if (!mounted) return;
       if (toOnline != true) {
@@ -204,6 +191,103 @@ class _OfflineDashboardScreenState extends State<OfflineDashboardScreen> {
         reason: 'OfflineDashboard._exitOffline',
       );
     }
+  }
+
+  // ── "Choose one!" dialog — presentation only. Same text, same results:
+  // Offline Dashboard → pop(false), Online Dashboard → pop(true), Back /
+  // outside tap → null (unchanged handling in _exitOffline).
+  static const _navy = Color(0xFF333399);
+
+  Widget _chooseOneDialog(BuildContext dialogCtx) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: _navy.withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.swap_horiz_rounded,
+                    color: _navy, size: 28),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text('Choose one!',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.black)),
+            const SizedBox(height: 4),
+            Text('Where do you want to proceed?',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: Colors.grey.shade700)),
+            const SizedBox(height: 18),
+            _chooseOption(
+              icon: Icons.cloud_done_rounded,
+              label: 'Online Dashboard',
+              filled: true,
+              onTap: () => Navigator.of(dialogCtx).pop(true),
+            ),
+            const SizedBox(height: 10),
+            _chooseOption(
+              icon: Icons.cloud_off_rounded,
+              label: 'Offline Dashboard',
+              filled: false,
+              onTap: () => Navigator.of(dialogCtx).pop(false),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chooseOption({
+    required IconData icon,
+    required String label,
+    required bool filled,
+    required VoidCallback onTap,
+  }) {
+    final fg = filled ? Colors.white : _navy;
+    return Material(
+      color: filled ? _navy : _navy.withValues(alpha: 0.05),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+                color: filled ? _navy : _navy.withValues(alpha: 0.25)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: fg),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(label,
+                    style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: fg)),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: fg),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override

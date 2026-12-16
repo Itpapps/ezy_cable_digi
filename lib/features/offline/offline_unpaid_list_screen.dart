@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/theme_constants.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
 import '../../core/data/offline_customer.dart';
 import '../../core/database/database_helper.dart';
@@ -170,18 +169,46 @@ class _OfflineUnpaidListScreenState extends State<OfflineUnpaidListScreen> {
     }
   }
 
+  // ── UI (theme-aware, same pattern as Mini Day) ───────────────────────────
+  // Presentation only: _load, month filter, paging, _onPayCustomer and the
+  // tab order/labels are unchanged.
   @override
   Widget build(BuildContext context) {
+    final t = AppThemeConst.of(context);
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.primary,
+        backgroundColor: t.scaffoldBg,
         appBar: AppBar(
-          title: const Text('CUSTOMER LIST'),
+          backgroundColor: t.appBarBg,
+          foregroundColor: t.appBarFg,
+          elevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            icon: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                  color: t.backBtnBg, borderRadius: BorderRadius.circular(10)),
+              child: Icon(Icons.arrow_back_ios_new,
+                  size: 16, color: t.backBtnIcon),
+            ),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text('CUSTOMER LIST',
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
+                  color: t.appBarFg)),
           bottom: TabBar(
             indicatorColor: Colors.redAccent,
-            labelColor: AppThemeConst.of(context).appBarFg,
-            unselectedLabelColor: AppThemeConst.of(context).appBarFg.withValues(alpha: 0.7),
+            indicatorWeight: 3,
+            labelColor: t.appBarFg,
+            unselectedLabelColor: t.appBarFg.withValues(alpha: 0.7),
+            labelStyle:
+                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+            unselectedLabelStyle:
+                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
             tabs: const [
               Tab(text: 'Un-Paid Customer-List'),
               Tab(text: 'Paid Customer-List(Day Report)'),
@@ -190,7 +217,7 @@ class _OfflineUnpaidListScreenState extends State<OfflineUnpaidListScreen> {
         ),
         body: TabBarView(
           children: [
-            _buildUnpaidTab(),
+            _buildUnpaidTab(t),
             const _PaidTodayTab(),
           ],
         ),
@@ -198,46 +225,76 @@ class _OfflineUnpaidListScreenState extends State<OfflineUnpaidListScreen> {
     );
   }
 
-  Widget _buildUnpaidTab() {
+  Widget _buildUnpaidTab(AppThemeConst t) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Colors.white));
+      return Center(child: CircularProgressIndicator(color: t.loadingColor));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          color: AppColors.primary,
-          child: Row(
-            children: [
-              Text(
-                'Total Customer Count - ${_filtered.length}',
-                style: const TextStyle(color: Colors.white, fontSize: 13),
-              ),
-              const Spacer(),
-              Text(
-                'Page - ${_page + 1}/$_totalPages',
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
+        // Count + page + month filter, in one themed card.
         Padding(
-          padding: const EdgeInsets.only(right: 12, top: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Checkbox(
-                value: _monthFilter ?? false,
-                onChanged: (v) => _applyMonthFilter(v ?? false),
-                activeColor: Colors.white,
-                checkColor: AppColors.primary,
-              ),
-              const Text(
-                'Only Current Month',
-                style: TextStyle(color: Colors.white, fontSize: 12),
-              ),
-            ],
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 10, 6, 4),
+            decoration: BoxDecoration(
+              color: t.cardBg,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                    color: t.cardShadowColor,
+                    blurRadius: 10,
+                    offset: const Offset(0, 3)),
+              ],
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.people_alt_rounded, size: 18, color: t.accent),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Total Customer Count - ${_filtered.length}',
+                        style: TextStyle(
+                            color: t.cardHeadingText,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Text(
+                        'Page - ${_page + 1}/$_totalPages',
+                        style: TextStyle(
+                            color: t.cardSubtitleText,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Checkbox(
+                      value: _monthFilter ?? false,
+                      onChanged: (v) => _applyMonthFilter(v ?? false),
+                      activeColor: t.accent,
+                      checkColor: Colors.white,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    Text(
+                      'Only Current Month',
+                      style: TextStyle(
+                          color: t.cardBodyText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         Expanded(
@@ -257,30 +314,49 @@ class _OfflineUnpaidListScreenState extends State<OfflineUnpaidListScreen> {
         // filtered list spans more than one page (25 rows).
         if (_filtered.length > _pageSize)
           Container(
-            color: AppColors.primary,
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                TextButton.icon(
-                  onPressed: _prevPage,
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  icon: const Icon(Icons.chevron_left),
-                  label: const Text('Prev'),
-                ),
-                Text(
-                  'Page - ${_page + 1} / $_totalPages',
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                ),
-                TextButton(
-                  onPressed: _nextPage,
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [Text('Next'), Icon(Icons.chevron_right)],
-                  ),
-                ),
+            decoration: BoxDecoration(
+              color: t.cardBg,
+              boxShadow: [
+                BoxShadow(
+                    color: t.cardShadowColor,
+                    blurRadius: 10,
+                    offset: const Offset(0, -2)),
               ],
+            ),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: SafeArea(
+              top: false,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton.icon(
+                    onPressed: _prevPage,
+                    style: TextButton.styleFrom(foregroundColor: t.accent),
+                    icon: const Icon(Icons.chevron_left),
+                    label: const Text('Prev',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                  Text(
+                    'Page - ${_page + 1} / $_totalPages',
+                    style: TextStyle(
+                        color: t.cardBodyText,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700),
+                  ),
+                  TextButton(
+                    onPressed: _nextPage,
+                    style: TextButton.styleFrom(foregroundColor: t.accent),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Next',
+                            style: TextStyle(fontWeight: FontWeight.w700)),
+                        Icon(Icons.chevron_right),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
       ],
@@ -299,77 +375,214 @@ class _OfflineCustomerPayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final t = AppThemeConst.of(context);
+    final name = customer.name.trim();
+    final initial = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
+    final radius = BorderRadius.circular(16);
+
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        onTap: onProceedPayment,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _row('LCO Customer ID', customer.lcoCustId),
-              _row('CRF Number', customer.crfNumber),
-              _row('Name', customer.name),
-              _row('Address', customer.address),
-              _row('Mobile Number', customer.mobileNum),
-              _row('Bill Amount', '₹${customer.billAmount}'),
-              _row('Tax Amount', '₹${customer.taxAmount}'),
-              _row('Pending Amount', '₹${customer.pendingAmount}'),
-              _row('Total Amount', '₹${customer.totalAmount}'),
-              _row('Last Paid Amount', '₹${customer.lastPaidAmount}'),
-              _row('Last Paid Date', customer.lastPaidDate),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: onProceedPayment,
-                  child: const Text(
-                    'Click to proceed for payment.',
-                    style: TextStyle(
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w600,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+              color: t.cardShadowColor,
+              blurRadius: 12,
+              offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Material(
+        color: t.cardBg,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onProceedPayment,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Header: avatar · name · LCO ID / CRF ──
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: t.accent.withValues(alpha: 0.12),
+                      child: Text(initial,
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: t.accent)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(customer.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: t.cardHeadingText)),
+                          const SizedBox(height: 3),
+                          _meta('LCO Customer ID', customer.lcoCustId, t),
+                          _meta('CRF Number', customer.crfNumber, t),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                // ── Contact ──
+                _iconRow(Icons.location_on_outlined, 'Address',
+                    customer.address, t),
+                _iconRow(Icons.phone_outlined, 'Mobile Number',
+                    customer.mobileNum, t),
+                const SizedBox(height: 10),
+                // ── Amounts ──
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: t.accent.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          _amount('Bill Amount', customer.billAmount, t),
+                          _amount('Tax Amount', customer.taxAmount, t),
+                          _amount('Pending Amount', customer.pendingAmount, t),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Divider(height: 1, color: t.dividerColor),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Text('Total Amount',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: t.cardSubtitleText)),
+                          const Spacer(),
+                          Text('₹${customer.totalAmount}',
+                              style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  color: t.accent)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                // ── Last paid ──
+                Row(
+                  children: [
+                    Icon(Icons.history_rounded,
+                        size: 14, color: t.cardSubtitleText),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        'Last Paid Amount: ₹${customer.lastPaidAmount}   ·   '
+                        'Last Paid Date: ${customer.lastPaidDate}',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: t.cardSubtitleText),
+                      ),
+                    ),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: onProceedPayment,
+                    style: TextButton.styleFrom(foregroundColor: t.accent),
+                    icon: const Icon(Icons.payments_outlined, size: 18),
+                    label: const Text(
+                      'Click to proceed for payment.',
+                      style: TextStyle(
+                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _row(String k, String v) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 130,
-            child: Text(
-              '$k:',
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-                fontSize: 12,
+  Widget _meta(String k, String v, AppThemeConst t) => Padding(
+        padding: const EdgeInsets.only(top: 1),
+        child: Text('$k: $v',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: t.cardSubtitleText)),
+      );
+
+  Widget _iconRow(IconData icon, String k, String v, AppThemeConst t) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 15, color: t.accent),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: '$k: ',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: t.cardSubtitleText)),
+                  TextSpan(
+                      text: v,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: t.cardBodyText)),
+                ]),
+                style: const TextStyle(fontSize: 12),
               ),
             ),
-          ),
-          Expanded(
-            child: Text(
-              v,
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 12,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      );
+
+  Widget _amount(String k, String v, AppThemeConst t) => Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(k,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: t.cardSubtitleText)),
+            const SizedBox(height: 2),
+            Text('₹$v',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: t.cardBodyText)),
+          ],
+        ),
+      );
 }
 
 class _PaidTodayTab extends StatefulWidget {
@@ -401,14 +614,25 @@ class _PaidTodayTabState extends State<_PaidTodayTab> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppThemeConst.of(context);
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Colors.white));
+      return Center(child: CircularProgressIndicator(color: t.loadingColor));
     }
     if (_items.isEmpty) {
-      return const Center(
-        child: Text(
-          'No payments today',
-          style: TextStyle(color: Colors.white70),
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.inbox_outlined, size: 44, color: t.emptyStateIconColor),
+            const SizedBox(height: 10),
+            Text(
+              'No payments today',
+              style: TextStyle(
+                  color: t.subtitleText,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600),
+            ),
+          ],
         ),
       );
     }
@@ -419,21 +643,101 @@ class _PaidTodayTabState extends State<_PaidTodayTab> {
         final pay = _items[i];
         final synced = pay.flag == 2;
         final syncedText = synced ? 'Synced' : 'Pending';
-        final method = pay.payMode == 'R' ? 'CASH' : 'BANK';
-        return Card(
-          child: ListTile(
-            title: Text(pay.name),
-            subtitle: Text(
-              '$method · ₹${pay.amount} · ${pay.paymentDate}',
-            ),
-            trailing: Text(
-              syncedText,
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: synced ? Colors.green : Colors.redAccent,
-                fontSize: 12,
+        final statusColor = synced ? Colors.green : Colors.redAccent;
+        final isCash = pay.payMode == 'R';
+        final method = isCash ? 'CASH' : 'BANK';
+        final modeColor =
+            isCash ? const Color(0xFF16A34A) : const Color(0xFF2563EB);
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: t.cardBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border(left: BorderSide(color: statusColor, width: 4)),
+            boxShadow: [
+              BoxShadow(
+                  color: t.cardShadowColor,
+                  blurRadius: 10,
+                  offset: const Offset(0, 3)),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(pay.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: t.cardHeadingText)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: modeColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(method,
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: modeColor)),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(Icons.event_rounded,
+                            size: 13, color: t.cardSubtitleText),
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(pay.paymentDate,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: t.cardSubtitleText)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('₹${pay.amount}',
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: t.cardHeadingText)),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      syncedText,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        color: statusColor,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         );
       },

@@ -22,7 +22,12 @@ double _parseAmount(String s) =>
 /// employee list (empCollection) + Total → tap → per-customer breakdown
 /// (empCustomerCollectionDetails / `eccd`) → thermal print (shared helper).
 class MonthlyReportScreen extends StatefulWidget {
-  const MonthlyReportScreen({super.key});
+  /// Dashboard "Collections" card only: open on the current month
+  /// (1st → today, the period the card's amount covers) and load at once.
+  /// Default false — Reports Home / quick action keep today → today + Search.
+  final bool openCurrentMonth;
+
+  const MonthlyReportScreen({super.key, this.openCurrentMonth = false});
 
   @override
   State<MonthlyReportScreen> createState() => _MonthlyReportScreenState();
@@ -38,6 +43,20 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
   List<EmployeeCollection>? _employees; // null = not searched yet
   bool _loading = false;
   String _message = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openCurrentMonth) {
+      final now = DateTime.now();
+      _start = DateTime(now.year, now.month, 1);
+      _end = now;
+      // Same empCollection call as the SEARCH button, run after first frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _search();
+      });
+    }
+  }
 
   @override
   void dispose() {

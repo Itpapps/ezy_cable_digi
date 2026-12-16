@@ -110,7 +110,7 @@ class _ComplaintHistoryScreenState extends State<ComplaintHistoryScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             color: t.appBarBg,
             child: Text(
-              'Total Count - ${_items.length}',
+              'Total Complaints : ${_items.length}',
               textAlign: TextAlign.right,
               style: TextStyle(color: t.appBarFg, fontSize: 13),
             ),

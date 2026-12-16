@@ -692,11 +692,14 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                                 // Employee Collection report (Report_EmpCollect →
                                                 // MonthlyReportScreen), same target as the Monthly
                                                 // Report quick-action and Reports Home tile.
+                                                // Opens on the current month (the
+                                                // card's period) and loads at once.
                                                 onTap: () => Navigator.push(
                                                   context,
                                                   MaterialPageRoute(
                                                     builder: (_) =>
-                                                        const MonthlyReportScreen(),
+                                                        const MonthlyReportScreen(
+                                                            openCurrentMonth: true),
                                                   ),
                                                 ),
                                               ),

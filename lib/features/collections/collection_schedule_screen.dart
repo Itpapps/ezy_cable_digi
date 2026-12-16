@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/theme/theme_constants.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/services/session_service.dart';
 import 'data/pay_later.dart';
 import 'data/pay_later_repository.dart';
 import 'package:ezy_cable_digi/widgets/main_frame.dart';
@@ -471,6 +472,20 @@ class _ScheduleCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
+                // Android PayLaterAdapter :80-86 — CRF under the name, shown
+                // only when use_caf == 1.
+                if (SessionService.instance.useCaf == 1 &&
+                    schedule.crfno.isNotEmpty) ...[
+                  Text(
+                    schedule.crfno,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                ],
                 if (schedule.altCustomNumber.isNotEmpty)
                   Text(
                     schedule.altCustomNumber,

@@ -143,7 +143,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             color: t.appBarBg,
             child: Text(
-              'Total Payments - ${_payments.length}',
+              'Total Payments : ${_payments.length}',
               textAlign: TextAlign.right,
               style: TextStyle(color: t.appBarFg, fontSize: 13),
             ),

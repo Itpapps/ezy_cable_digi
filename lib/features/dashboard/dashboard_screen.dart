@@ -156,8 +156,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
 
   /// Text/outline colour for things drawn straight on the feed background
   /// (blue in the classic theme, light in Premium Light).
-  Color get _feedFg =>
-      AppThemeConst.of(context).isLight ? AppColors.primary : Colors.white;
+  Color get _feedFg => _DashPalette.of(context).feedFg;
 
   /// Wraps a feed list with a display cap + a "Load more" footer.
   /// [cap] — Android hard-caps some dashboard feeds (unpaid + complaints at 10,
@@ -400,6 +399,10 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
   @override
   Widget build(BuildContext context) {
     final t = AppThemeConst.of(context);
+    final p = _DashPalette.of(context);
+    // Dark header / bottom bar only on the Dashboard tab (the other tabs are
+    // not dark-mode screens yet).
+    final darkChrome = p.isDark && _selectedTab == 0;
     // Back on a sub-tab returns to the Dashboard tab; back on the Dashboard tab
     // shows Android's "Close Application?" confirm before exiting the app
     // (DashboardHomeFragment OnBackPressedCallback:172-209 parity).
@@ -430,9 +433,10 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
           preferredSize: const Size.fromHeight(62),
           // Android parity (MainActivity toolbar_logo): the logo returns to
           // the Dashboard tab. Same header as every MainFrame screen.
-          child: MainHeader(onLogoTap: () => setTab(0)),
+          child: MainHeader(onLogoTap: () => setTab(0), dark: darkChrome),
         ),
         bottomNavigationBar: BottomNavBar(
+          dark: darkChrome,
           currentIndex: _selectedTab,
           onChanged: (i) {
             // D-B3 / Android MainActivity :186-200: Expenses opens only with
@@ -448,7 +452,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                   // ── Fixed-blue hero: business header + KPI + Quick Actions.
                   //    Full-bleed blue in BOTH themes (3-B2 will NOT touch this).
                   Container(
-                    color: t.scaffoldBg,
+                    color: p.pageBg ?? t.scaffoldBg,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
                       child: Column(
@@ -458,7 +462,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                           Text(
                             _greetingLine(),
                             style: TextStyle(
-                              color: t.headingText.withValues(alpha: 0.75),
+                              color: p.heading.withValues(alpha: 0.75),
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
@@ -477,7 +481,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: t.headingText,
+                                    color: p.heading,
                                     fontSize: 24,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 0.2,
@@ -494,7 +498,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                   _statsCollapsed
                                       ? Icons.keyboard_arrow_down
                                       : Icons.keyboard_arrow_up,
-                                  color: t.headingText,
+                                  color: p.heading,
                                   size: 20,
                                 ),
                                 tooltip: _statsCollapsed
@@ -507,10 +511,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                 ),
                                 padding: EdgeInsets.zero,
                                 style: IconButton.styleFrom(
-                                  backgroundColor: t.isLight
-                                      ? const Color(0xFF1A3C6E)
-                                          .withValues(alpha: 0.08)
-                                      : Colors.white.withValues(alpha: 0.18),
+                                  backgroundColor: p.iconButtonBg,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
                                   ),
@@ -545,29 +546,29 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                               (
                                                 'Due',
                                                 _dash.dueAmountText,
-                                                const Color(0xFFEF4444),
+                                                AppColors.dashDotDue,
                                               ),
                                               (
                                                 'Bill',
                                                 _dash.monthBillingText,
-                                                const Color(0xFFF97316),
+                                                AppColors.dashDotBilling,
                                               ),
                                               (
                                                 'Onetime',
                                                 _dash.onetimeChargesText,
-                                                const Color(0xFF26C6DA),
+                                                AppColors.dashDotOnetime,
                                               ),
                                               ],
                                               if (_dash.showLcoWallet)
                                                 (
                                                   'Wallet',
                                                   _dash.lcoWalletText,
-                                                  const Color(0xFF22C55E),
+                                                  AppColors.dashDotWallet,
                                                 ),
                                               (
                                                 'Coll',
                                                 _dash.collectionsText,
-                                                const Color(0xFF8B5CF6),
+                                                AppColors.dashDotCollections,
                                               ),
                                             ])
                                           Padding(
@@ -589,7 +590,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                                 Text(
                                                   '${chip.$1}: ${chip.$2}',
                                                   style: TextStyle(
-                                                    color: t.headingText,
+                                                    color: p.heading,
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.w600,
                                                   ),
@@ -628,19 +629,19 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                             'Due Amount',
                                             _dash.dueAmountText,
                                             '',
-                                            const Color(0xFFF87171),
+                                            AppColors.dashTileDue,
                                           ),
                                           _MiniStatData(
                                             'Month Billing',
                                             _dash.monthBillingText,
                                             'This month',
-                                            const Color(0xFFFBBF24),
+                                            AppColors.dashTileBilling,
                                           ),
                                           _MiniStatData(
                                             'Onetime Ch...',
                                             _dash.onetimeChargesText,
                                             'Installations',
-                                            const Color(0xFF22D3EE),
+                                            AppColors.dashTileOnetime,
                                           ),
                                         ],
                                       ],
@@ -652,7 +653,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                               'LCO Wallet',
                                               _dash.lcoWalletText,
                                               'Available',
-                                              const Color(0xFF4ADE80),
+                                              AppColors.dashTileWallet,
                                             )
                                           : null,
                                     ),
@@ -667,19 +668,14 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                           // ── Row 3: Quick Actions — horizontal scroll ───────────────────
                           Container(
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: p.surface,
                               borderRadius: BorderRadius.circular(20),
-                              // Premium Light: a hairline border so the white
-                              // card separates from the light body.
-                              border: t.isLight
-                                  ? Border.all(color: t.inputBorderColor)
-                                  : null,
+                              // Premium Light / dark: a hairline border so the
+                              // card separates from the page.
+                              border: p.surfaceBorder,
                               boxShadow: [
                                 BoxShadow(
-                                  color: t.isLight
-                                      ? const Color(0xFF1A3C6E)
-                                          .withValues(alpha: 0.08)
-                                      : Colors.black.withValues(alpha: 0.14),
+                                  color: p.shadow,
                                   blurRadius: 18,
                                   offset: const Offset(0, 6),
                                 ),
@@ -693,14 +689,14 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                               scrollDirection: Axis.horizontal,
                               physics: const BouncingScrollPhysics(),
                               child: Row(
+                                // Top-align so one-line labels (Settings)
+                                // keep their icon level with the others.
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   _QuickActionTile(
                                     icon: Iconsax.user_tag,
                                     label: 'Customer List',
-                                    colors: const [
-                                      Color(0xFF60A5FA),
-                                      Color(0xFF1D4ED8),
-                                    ],
+                                    colors: AppColors.qaCustomerList,
                                     onTap: () => Navigator.of(context).push(
                                       MaterialPageRoute(
                                         builder: (_) =>
@@ -711,10 +707,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                   _QuickActionTile(
                                     icon: Iconsax.document_download,
                                     label: 'Download Data',
-                                    colors: const [
-                                      Color(0xFF4ADE80),
-                                      Color(0xFF15803D),
-                                    ],
+                                    colors: AppColors.qaDownloadData,
                                     onTap: () => Navigator.push(
                                       context,
                                       MaterialPageRoute(
@@ -726,10 +719,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                   _QuickActionTile(
                                     icon: Iconsax.search_status,
                                     label: 'Offline Search',
-                                    colors: const [
-                                      Color(0xFFFDBA74),
-                                      Color(0xFFEA580C),
-                                    ],
+                                    colors: AppColors.qaOfflineSearch,
                                     onTap: () async {
                                       if (!await offlineDataMatchesDealer()) {
                                         if (!context.mounted) return;
@@ -767,10 +757,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                   _QuickActionTile(
                                     icon: Iconsax.calendar_1,
                                     label: 'Miniday Report',
-                                    colors: const [
-                                      Color(0xFFC4B5FD),
-                                      Color(0xFF7C3AED),
-                                    ],
+                                    colors: AppColors.qaMinidayReport,
                                     onTap: () {
                                       Navigator.push(
                                         context,
@@ -784,10 +771,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                   _QuickActionTile(
                                     icon: Iconsax.chart_2,
                                     label: 'Monthly Report',
-                                    colors: const [
-                                      Color(0xFFF9A8D4),
-                                      Color(0xFFDB2777),
-                                    ],
+                                    colors: AppColors.qaMonthlyReport,
                                     onTap: () {
                                       Navigator.push(
                                         context,
@@ -801,10 +785,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                                   _QuickActionTile(
                                     icon: Iconsax.setting_2,
                                     label: 'Settings',
-                                    colors: const [
-                                      Color(0xFF5EEAD4),
-                                      Color(0xFF0F766E),
-                                    ],
+                                    colors: AppColors.qaSettings,
                                     onTap: () {
                                       Navigator.push(
                                         context,
@@ -828,7 +809,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                   //    3-B1: still AppColors.primary → no visual change.
                   Expanded(
                     child: Container(
-                      color: t.scaffoldBg,
+                      color: p.pageBg ?? t.scaffoldBg,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
                         child: _buildFeedSection(),
@@ -872,7 +853,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
   }
 
   Widget _buildFeedSection() {
-    final t = AppThemeConst.of(context);
+    final p = _DashPalette.of(context);
     void select(_FeedType f, VoidCallback load) {
       setState(() {
         _feed = f;
@@ -925,12 +906,12 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: p.surface,
             borderRadius: BorderRadius.circular(16),
-            border: t.isLight ? Border.all(color: t.inputBorderColor) : null,
+            border: p.surfaceBorder,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
+                color: p.shadow,
                 blurRadius: 14,
                 offset: const Offset(0, 4),
               ),
@@ -954,7 +935,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
               ? LinearProgressIndicator(
                   minHeight: 2,
                   backgroundColor: Colors.transparent,
-                  color: t.isLight ? t.accent : Colors.white,
+                  color: p.feedFg,
                   semanticsLabel: 'Refreshing',
                 )
               : null,
@@ -968,7 +949,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                   child: Text(
                     'Open complaints',
                     style: TextStyle(
-                      color: t.headingText,
+                      color: p.heading,
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                     ),
@@ -982,7 +963,7 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
                   child: Text(
                     'View all',
                     style: TextStyle(
-                      color: t.headingText,
+                      color: p.link,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1169,8 +1150,8 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
 
   Widget _feedMessage(IconData icon, String text, {VoidCallback? onRetry}) {
     // The feed now sits on the page background (blue in the classic theme).
-    final light = AppThemeConst.of(context).isLight;
-    final fg = light ? AppColors.primary : Colors.white;
+    final light = _DashPalette.of(context).isLight;
+    final fg = _feedFg;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Center(
@@ -1213,38 +1194,128 @@ class DashboardScreenState extends State<DashboardScreen> with RouteAware {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Dashboard palette — picks the light or dark colour for each part. Dark
+// follows the phone's dark mode (same as Collection Schedule). Every colour
+// comes from AppColors.
+// ─────────────────────────────────────────────────────────────────────────────
+class _DashPalette {
+  /// Phone is in dark mode.
+  final bool isDark;
+
+  /// Premium Light theme (Theme 2) and the phone is not in dark mode.
+  final bool isLight;
+
+  const _DashPalette._(this.isDark, this.isLight);
+
+  factory _DashPalette.of(BuildContext context) {
+    final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    return _DashPalette._(dark, !dark && AppThemeConst.of(context).isLight);
+  }
+
+  /// Page background (null = keep the theme's own scaffold colour).
+  Color? get pageBg => isDark ? AppColors.dashDarkPage : null;
+
+  /// Text drawn straight on the page (greeting, headings).
+  Color get heading => isLight ? AppColors.navy : Colors.white;
+  Color get link => isDark ? AppColors.dashDarkLink : heading;
+  Color get iconButtonBg => isLight
+      ? AppColors.navy.withValues(alpha: 0.08)
+      : Colors.white.withValues(alpha: isDark ? 0.12 : 0.18);
+
+  /// White cards in light, dark surface in dark.
+  Color get surface => isDark ? AppColors.dashDarkSurface : Colors.white;
+  Border? get surfaceBorder {
+    if (isDark) return Border.all(color: AppColors.dashDarkBorder);
+    return isLight ? Border.all(color: AppColors.dashLightBorder) : null;
+  }
+
+  Color get shadow => isLight
+      ? AppColors.navy.withValues(alpha: 0.08)
+      : Colors.black.withValues(alpha: isDark ? 0.35 : 0.10);
+
+  // Card text
+  Color get ink => isDark ? AppColors.dashDarkInk : AppColors.dashCardText;
+  Color get label => isDark ? AppColors.dashDarkLabel : AppColors.dashCardLabel;
+  Color get quickActionLabel =>
+      isDark ? AppColors.dashDarkInk : AppColors.textPrimary;
+  Color get panel => isDark ? AppColors.dashDarkPanel : AppColors.dashCardPanel;
+
+  // Tabs
+  Color get tabSelectedBg =>
+      isDark ? AppColors.dashDarkTabSelected : AppColors.dashTabSelectedBg;
+  Color get tabSelectedText =>
+      isDark ? Colors.white : AppColors.dashCardText;
+  Color get tabUnselectedText =>
+      isDark ? AppColors.dashDarkLabel : AppColors.dashTabUnselectedText;
+  Color get badge => isDark ? AppColors.dashDarkBadge : AppColors.dashCountBadge;
+
+  // Collections card: glass on the blue page, solid gradient otherwise.
+  bool get heroGlass => !isDark && !isLight;
+  List<Color> get heroGradient =>
+      isDark ? AppColors.dashDarkHeroGradient : AppColors.dashHeroGradient;
+
+  // Map button
+  Color get mapButtonBg =>
+      isDark ? AppColors.dashDarkPanel : AppColors.dashMapButtonBg;
+  Color get mapButtonBorder =>
+      isDark ? AppColors.dashDarkPanelBorder : AppColors.dashMapButtonBorder;
+  Color get mapIcon => isDark ? AppColors.dashDarkLink : AppColors.dashButtonBlue;
+
+  /// Status pill text — darker on white, lighter on the dark card.
+  Color statusText(Color c) =>
+      Color.lerp(c, isDark ? Colors.white : Colors.black, isDark ? 0.35 : 0.25)!;
+  double get statusPillAlpha => isDark ? 0.20 : 0.12;
+
+  // Loading skeleton
+  Color get skeletonBg =>
+      isDark ? AppColors.dashDarkSurface : Colors.white.withValues(alpha: 0.92);
+  Color get skeletonBorder =>
+      isDark ? AppColors.dashDarkBorder : AppColors.dashSkeletonBorder;
+  Color get skeletonBar =>
+      isDark ? AppColors.dashDarkPanel : AppColors.dashSkeletonBar;
+
+  /// Messages / Load more drawn on the page background.
+  Color get feedFg => isLight ? AppColors.primary : Colors.white;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Feed skeleton — lightweight placeholder cards while a feed's API is loading.
 // ─────────────────────────────────────────────────────────────────────────────
 class _FeedSkeleton extends StatelessWidget {
   const _FeedSkeleton();
   @override
   Widget build(BuildContext context) {
+    final p = _DashPalette.of(context);
     return Column(
       children: List.generate(3, (_) {
         return Container(
           height: 78,
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.92),
+            color: p.skeletonBg,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F5)),
+            border: Border.all(color: p.skeletonBorder),
           ),
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [_bar(140, 12), const SizedBox(height: 10), _bar(90, 10)],
+            children: [
+              _bar(140, 12, p.skeletonBar),
+              const SizedBox(height: 10),
+              _bar(90, 10, p.skeletonBar),
+            ],
           ),
         );
       }),
     );
   }
 
-  Widget _bar(double w, double h) => Container(
+  Widget _bar(double w, double h, Color color) => Container(
     width: w,
     height: h,
     decoration: BoxDecoration(
-      color: const Color(0xFFD9E1F2),
+      color: color,
       borderRadius: BorderRadius.circular(6),
     ),
   );
@@ -1335,28 +1406,23 @@ class _KpiHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppThemeConst.of(context);
+    final p = _DashPalette.of(context);
     const radius = 22.0;
     return Container(
       decoration: BoxDecoration(
-        // Blue theme: frosted glass on the blue page. Premium Light keeps a
-        // solid blue gradient so the card still stands out on the light page.
-        gradient: t.isLight
-            ? const LinearGradient(
-                colors: [
-                  Color(0xFF1E3A8A),
-                  Color(0xFF2F4FD0),
-                  Color(0xFF5B5FEF),
-                ],
-                stops: [0.0, 0.55, 1.0],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : LinearGradient(
+        // Blue theme: frosted glass on the blue page. Premium Light and dark
+        // mode use a solid blue gradient so the card stands out on the page.
+        gradient: p.heroGlass
+            ? LinearGradient(
                 colors: [
                   Colors.white.withValues(alpha: 0.20),
                   Colors.white.withValues(alpha: 0.08),
                 ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : LinearGradient(
+                colors: p.heroGradient,
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -1481,7 +1547,7 @@ class _WalletTile extends StatelessWidget {
             ),
             child: const Icon(
               Icons.account_balance_wallet_outlined,
-              color: Color(0xFF16A34A),
+              color: AppColors.dashWalletIcon,
               size: 18,
             ),
           ),
@@ -1671,10 +1737,10 @@ class _QuickActionTile extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: _DashPalette.of(context).quickActionLabel,
                 height: 1.15,
               ),
             ),
@@ -1704,6 +1770,7 @@ class _FeedChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = _DashPalette.of(context);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -1712,7 +1779,7 @@ class _FeedChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFEAF0FB) : Colors.transparent,
+          color: selected ? p.tabSelectedBg : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: FittedBox(
@@ -1725,9 +1792,7 @@ class _FeedChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected
-                      ? const Color(0xFF14213D)
-                      : const Color(0xFF6B7385),
+                  color: selected ? p.tabSelectedText : p.tabUnselectedText,
                 ),
               ),
               if (count != null && count! > 0) ...[
@@ -1738,7 +1803,7 @@ class _FeedChip extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1E3A8A),
+                    color: p.badge,
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
@@ -1773,13 +1838,13 @@ class _TicketCard extends StatelessWidget {
   /// Mirrors the Android app badge colours for each known status value.
   static Color _statusColor(String s) {
     final u = s.toUpperCase();
-    if (u.contains('ASSIGN')) return const Color(0xFF1565C0); // blue
+    if (u.contains('ASSIGN')) return AppColors.statusAssigned; // blue
     if (u.contains('PROCESS') || u.contains('PROGRESS'))
-      return const Color(0xFFF59E0B); // amber
-    if (u.contains('HOLD')) return const Color(0xFFE53935); // red
-    if (u.contains('RESOLV')) return const Color(0xFF43A047); // green
-    if (u.contains('CLOS')) return const Color(0xFF757575); // grey
-    return const Color(0xFF1565C0); // default → blue
+      return AppColors.statusInProcess; // amber
+    if (u.contains('HOLD')) return AppColors.statusHold; // red
+    if (u.contains('RESOLV')) return AppColors.statusResolved; // green
+    if (u.contains('CLOS')) return AppColors.statusClosed; // grey
+    return AppColors.statusAssigned; // default → blue
   }
 
   /// Android OpenComplaints_RecyclerView_Adapter :78-117 (map icon): Google
@@ -1799,6 +1864,7 @@ class _TicketCard extends StatelessWidget {
     final statusText =
         item.statusLabel ?? (isAssigned ? 'ASSIGNED' : 'INPROCESS');
     final statusColor = _statusColor(statusText);
+    final p = _DashPalette.of(context);
 
     // "Hrithik Test" → "HT"; one word → first letter.
     final words = item.name
@@ -1828,12 +1894,15 @@ class _TicketCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
+            // Wide enough for "LCO Customer ID" on one line.
+            width: 122,
             child: Text(
               label,
-              style: const TextStyle(
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
                 fontSize: 12,
-                color: Color(0xFF8A93A6),
+                color: p.label,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1843,7 +1912,7 @@ class _TicketCard extends StatelessWidget {
               value.isEmpty ? '-' : value,
               style: TextStyle(
                 fontSize: 12.5,
-                color: const Color(0xFF14213D),
+                color: p.ink,
                 fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
@@ -1855,11 +1924,12 @@ class _TicketCard extends StatelessWidget {
     return Container(
       margin: EdgeInsets.only(bottom: isLast ? 0 : 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(20),
+        border: p.isDark ? p.surfaceBorder : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
+            color: p.isDark ? p.shadow : Colors.black.withValues(alpha: 0.10),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -1883,7 +1953,7 @@ class _TicketCard extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFFFDBA74), Color(0xFFEA580C)],
+                            colors: AppColors.dashAvatarGradient,
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -1904,10 +1974,10 @@ class _TicketCard extends StatelessWidget {
                           item.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 15.5,
-                            color: Color(0xFF14213D),
+                            color: p.ink,
                           ),
                         ),
                       ),
@@ -1918,7 +1988,9 @@ class _TicketCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.12),
+                          color: statusColor.withValues(
+                            alpha: p.statusPillAlpha,
+                          ),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(
@@ -1936,11 +2008,7 @@ class _TicketCard extends StatelessWidget {
                             Text(
                               pillText,
                               style: TextStyle(
-                                color: Color.lerp(
-                                  statusColor,
-                                  Colors.black,
-                                  0.25,
-                                ),
+                                color: p.statusText(statusColor),
                                 fontWeight: FontWeight.w700,
                                 fontSize: 11,
                               ),
@@ -1956,7 +2024,7 @@ class _TicketCard extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4F6FA),
+                      color: p.panel,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Column(
@@ -1975,7 +2043,7 @@ class _TicketCard extends StatelessWidget {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF1E40AF), Color(0xFF3B6FE0)],
+                              colors: AppColors.dashButtonGradient,
                             ),
                             borderRadius: BorderRadius.circular(14),
                             boxShadow: [
@@ -2033,7 +2101,7 @@ class _TicketCard extends StatelessWidget {
                       const SizedBox(width: 10),
                       // Android map icon: directions to the customer.
                       Material(
-                        color: const Color(0xFFF1F4FA),
+                        color: p.mapButtonBg,
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
@@ -2044,12 +2112,12 @@ class _TicketCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: const Color(0xFFDDE3F0),
+                                color: p.mapButtonBorder,
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Iconsax.location,
-                              color: Color(0xFF1E40AF),
+                              color: p.mapIcon,
                               size: 20,
                             ),
                           ),
@@ -2111,7 +2179,7 @@ class _UnpaidCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6ECF5)),
+        border: Border.all(color: AppColors.dashCardBorder),
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.06),
@@ -2251,7 +2319,7 @@ class _NearestCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: t.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE6ECF5)),
+          border: Border.all(color: AppColors.dashCardBorder),
           boxShadow: [
             BoxShadow(
               color: AppColors.primary.withValues(alpha: 0.06),
@@ -2324,10 +2392,10 @@ class _NearestCard extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF43A047).withValues(alpha: 0.12),
+                  color: AppColors.statusResolved.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: const Color(0xFF43A047).withValues(alpha: 0.30),
+                    color: AppColors.statusResolved.withValues(alpha: 0.30),
                   ),
                 ),
                 child: Row(
@@ -2336,13 +2404,13 @@ class _NearestCard extends StatelessWidget {
                     const Icon(
                       Iconsax.location,
                       size: 13,
-                      color: Color(0xFF43A047),
+                      color: AppColors.statusResolved,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       '${item.distance} km',
                       style: const TextStyle(
-                        color: Color(0xFF43A047),
+                        color: AppColors.statusResolved,
                         fontWeight: FontWeight.w900,
                         fontSize: 11,
                       ),
@@ -2388,7 +2456,7 @@ class _PayLaterCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6ECF5)),
+        border: Border.all(color: AppColors.dashCardBorder),
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.06),

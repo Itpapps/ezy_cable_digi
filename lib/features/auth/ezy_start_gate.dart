@@ -140,8 +140,9 @@ class _EzyStartGateState extends State<EzyStartGate> {
           children: [
             Image.asset(
               'assets/ezy_digi_pics.png',
-              // Medium size: ~42% of the width, never tiny or huge.
-              width: (w * 0.42).clamp(150.0, 230.0),
+              // Compact: same visible size as the Android 12+ launch-screen
+              // logo (~69dp), so the hand-off from it looks seamless.
+              width: (w * 0.2).clamp(80.0, 90.0),
               fit: BoxFit.contain,
             ),
             const SizedBox(height: 32),

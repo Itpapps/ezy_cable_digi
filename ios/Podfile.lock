@@ -121,6 +121,6 @@ SPEC CHECKSUMS:
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
 
-PODFILE CHECKSUM: 0de31e76fef7792d6bafcb9b30bde1d607adf599
+PODFILE CHECKSUM: 0fa7d401f3b37e15566dad52e28c3e3fbab6fb95
 
 COCOAPODS: 1.17.0

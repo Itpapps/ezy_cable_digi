@@ -8,6 +8,12 @@ project 'Runner', {
   'Debug' => :debug,
   'Profile' => :release,
   'Release' => :release,
+  'Debug-ezy' => :debug,
+  'Profile-ezy' => :release,
+  'Release-ezy' => :release,
+  'Debug-magik' => :debug,
+  'Profile-magik' => :release,
+  'Release-magik' => :release,
 }
 
 def flutter_root

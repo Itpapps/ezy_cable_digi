@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 
 import '../../core/data/customer.dart';
-import '../../core/services/session_service.dart';
+import '../../core/services/auth/session_service.dart';
 import '../packages/data/customer_box.dart';
 
 /// One Customer Operations tile: icon + label + gradient.

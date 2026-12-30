@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/services/session_service.dart';
+import '../../core/services/auth/session_service.dart';
 import '../../core/theme/theme_constants.dart';
 import 'change_password_screen.dart';
 import 'package:ezy_cable_digi/widgets/main_frame.dart';

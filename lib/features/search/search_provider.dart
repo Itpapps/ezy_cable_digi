@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 import '../../core/data/customer.dart';
 import '../../core/data/offline_customer.dart';
 import '../../core/database/database_helper.dart';
-import '../../core/services/error_handler_service.dart';
-import '../../core/services/offline_mode_service.dart';
-import '../../core/services/session_service.dart';
+import '../../core/services/common/error_handler_service.dart';
+import '../../core/services/offline/offline_mode_service.dart';
+import '../../core/services/auth/session_service.dart';
 import 'data/search_repository.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────

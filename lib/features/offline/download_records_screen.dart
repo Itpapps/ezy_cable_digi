@@ -4,9 +4,9 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
 import '../../core/theme/theme_constants.dart';
 import '../../core/database/database_helper.dart';
-import '../../core/services/offline_data_service.dart';
-import '../../core/services/offline_mode_service.dart';
-import '../../core/services/offline_sync_service.dart';
+import '../../core/services/offline/offline_data_service.dart';
+import '../../core/services/offline/offline_mode_service.dart';
+import '../../core/services/offline/offline_sync_service.dart';
 import '../../core/widgets/premium_dialog.dart';
 import 'package:ezy_cable_digi/widgets/main_frame.dart';
 import '../../widgets/app_drawer.dart'

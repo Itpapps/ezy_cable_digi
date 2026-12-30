@@ -5,8 +5,8 @@ import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/theme_constants.dart';
 import '../../core/database/database_helper.dart';
-import '../../core/services/offline_mode_service.dart';
-import '../../core/services/real_bluetooth_service.dart';
+import '../../core/services/offline/offline_mode_service.dart';
+import '../../core/services/printer/real_bluetooth_service.dart';
 import '../payment/printer_launcher.dart';
 
 class MinidayReportScreen extends StatefulWidget {

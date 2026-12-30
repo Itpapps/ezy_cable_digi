@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/services/offline_mode_service.dart';
+import '../../../core/services/offline/offline_mode_service.dart';
 
 class OfflinePaymentResult {
   final double amount;

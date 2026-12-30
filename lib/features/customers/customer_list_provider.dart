@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../core/data/customer.dart';
-import '../../core/services/error_handler_service.dart';
+import '../../core/services/common/error_handler_service.dart';
 import 'data/dealer_groups_repository.dart';
 import 'data/unpaid_customers_repository.dart';
 

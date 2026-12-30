@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/services/debug_log_service.dart';
+import '../../core/services/common/debug_log_service.dart';
 
 /// In-app API debug console — lists every SOAP/REST call with timing, status,
 /// and (masked) payloads. Diagnostics only; its entry point is gated behind

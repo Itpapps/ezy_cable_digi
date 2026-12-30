@@ -3,8 +3,8 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
-import '../../core/services/real_bluetooth_service.dart';
-import '../../core/services/settings_store.dart';
+import '../core/services/printer/real_bluetooth_service.dart';
+import '../core/services/printer/settings_store.dart';
 
 class BluetoothDevicesScreen extends StatefulWidget {
   const BluetoothDevicesScreen({super.key});

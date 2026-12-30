@@ -4,7 +4,7 @@ import '../../core/data/customer.dart';
 import '../../core/data/offline_customer.dart';
 import '../../core/data/payment.dart';
 import '../../core/database/database_helper.dart';
-import '../../core/services/offline_data_service.dart';
+import '../../core/services/offline/offline_data_service.dart';
 import '../payment/receipt_preview_screen.dart';
 import 'widgets/offline_payment_dialog.dart';
 

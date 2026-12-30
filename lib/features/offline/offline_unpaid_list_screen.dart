@@ -6,7 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
 import '../../core/data/offline_customer.dart';
 import '../../core/database/database_helper.dart';
-import '../../core/services/offline_data_service.dart';
+import '../../core/services/offline/offline_data_service.dart';
 import 'offline_payment_flow.dart';
 import 'widgets/offline_payment_dialog.dart';
 

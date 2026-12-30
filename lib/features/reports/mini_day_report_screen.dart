@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/config/app_config.dart';
-import '../../core/services/real_bluetooth_service.dart';
+import '../../core/services/printer/real_bluetooth_service.dart';
 import '../../core/theme/theme_constants.dart';
 import '../payment/printer_launcher.dart';
 import 'data/mini_day_report_repository.dart';

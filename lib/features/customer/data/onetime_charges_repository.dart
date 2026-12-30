@@ -4,7 +4,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/network/response_helpers.dart';
 import '../../../core/network/rest_client.dart';
 import '../../../core/network/server_url_resolver.dart';
-import '../../../core/services/session_service.dart';
+import '../../../core/services/auth/session_service.dart';
 
 /// Charge type LOV item (`chargeTypes` → `charge_types`).
 class ChargeType {

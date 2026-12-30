@@ -6,9 +6,9 @@ import 'package:geolocator/geolocator.dart';
 import '../collections/data/pay_later_repository.dart';
 import '../../core/data/customer.dart';
 import '../../core/data/payment.dart';
-import '../../core/services/notification_service.dart';
-import '../../core/services/error_handler_service.dart';
-import '../../core/services/session_service.dart';
+import '../../core/services/notifications/notification_service.dart';
+import '../../core/services/common/error_handler_service.dart';
+import '../../core/services/auth/session_service.dart';
 import 'data/pending_amount_repository.dart';
 import 'data/make_payment_repository.dart';
 

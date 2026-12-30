@@ -7,8 +7,8 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
-import '../../core/services/real_bluetooth_service.dart';
-import '../../core/services/settings_store.dart';
+import '../../core/services/printer/real_bluetooth_service.dart';
+import '../../core/services/printer/settings_store.dart';
 import '../../core/widgets/premium_dialog.dart';
 
 /// 32-column thermal separator (Android uses a dotted rule on most printers).

@@ -1,6 +1,6 @@
 import 'package:http/http.dart' as http;
 
-import '../services/debug_log_service.dart';
+import '../services/common/debug_log_service.dart';
 
 /// Thrown when a SOAP call does not return HTTP 200.
 class SoapException implements Exception {

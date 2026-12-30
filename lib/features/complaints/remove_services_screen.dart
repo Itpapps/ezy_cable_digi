@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/theme_constants.dart';
 import '../../core/data/customer.dart';
-import '../../core/services/session_service.dart';
+import '../../core/services/auth/session_service.dart';
 import '../../core/widgets/premium_dialog.dart';
 import '../packages/data/customer_box.dart';
 import '../packages/data/package.dart';

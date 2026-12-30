@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../services/debug_log_service.dart';
+import '../services/common/debug_log_service.dart';
 import 'digi_crypto.dart';
 
 /// Thrown when a REST call does not return HTTP 200 or returns a non-JSON body.

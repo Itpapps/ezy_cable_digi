@@ -10,7 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/data/customer.dart';
 import '../../core/database/database_helper.dart';
-import '../../core/services/session_service.dart';
+import '../../core/services/auth/session_service.dart';
 import 'data/customer_location_repository.dart';
 import '../../core/theme/theme_constants.dart';
 import 'customer_operations.dart';
@@ -19,8 +19,8 @@ import '../payment/payment_options_screen.dart';
 import 'customer_map_screen.dart';
 import 'location_preview_screen.dart';
 import 'payment_history_screen.dart';
-import '../complaints/complaints_landing_screen.dart';
-import '../complaints/complaints_history_screen.dart';
+import '../complaints/presentation/complaints_landing_screen.dart';
+import '../complaints/presentation/complaints_history_screen.dart';
 import '../billing/invoice_history_screen.dart';
 import '../complaints/package_operations_screen.dart';
 import '../complaints/deactivate_stb_screen.dart';
@@ -32,7 +32,7 @@ import '../packages/data/customer_box.dart';
 import '../packages/data/package_operations_repository.dart';
 import '../collections/pay_later_dialog.dart';
 import '../search/data/search_repository.dart';
-import '../dashboard/dashboard_refresh_signal.dart';
+import '../dashboard/presentation/dashboard_refresh_signal.dart';
 import 'package:ezy_cable_digi/widgets/main_frame.dart';
 
 class CustomerDetailsScreen extends StatefulWidget {

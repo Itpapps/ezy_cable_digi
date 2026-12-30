@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../core/services/offline_mode_service.dart';
-import '../core/services/session_service.dart';
+import '../core/services/offline/offline_mode_service.dart';
+import '../core/services/auth/session_service.dart';
 import '../core/widgets/premium_dialog.dart';
-import '../features/dashboard/dashboard_screen.dart';
+import '../features/dashboard/presentation/dashboard_screen.dart';
 import 'app_drawer.dart';
 import 'bottom_nav_bar.dart';
 import 'main_header.dart';

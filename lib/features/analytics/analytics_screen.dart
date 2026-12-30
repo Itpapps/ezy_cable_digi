@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 
-import '../../core/services/error_handler_service.dart';
+import '../../core/services/common/error_handler_service.dart';
 import '../../core/theme/theme_constants.dart';
-import '../dashboard/data/dashboard_repository.dart';
+import '../dashboard/data/repositories/dashboard_repository.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({super.key});

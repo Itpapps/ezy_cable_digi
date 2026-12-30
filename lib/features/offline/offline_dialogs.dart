@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/services/offline_mode_service.dart';
+import '../../core/services/offline/offline_mode_service.dart';
 import 'offline_dashboard_screen.dart';
 
 /// Reference: "Internet Connected" — either way go to offline dashboard after OK.

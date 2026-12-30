@@ -5,7 +5,7 @@ import '../../core/config/app_config.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/data/offline_customer.dart';
 import '../../core/database/database_helper.dart';
-import '../../core/services/real_bluetooth_service.dart';
+import '../../core/services/printer/real_bluetooth_service.dart';
 import '../payment/printer_launcher.dart';
 
 /// Offline Collections report — Android parity (Offline_Reports_Fragment +

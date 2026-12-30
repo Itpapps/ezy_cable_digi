@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_sizes.dart';
-import '../../core/services/settings_store.dart';
+import '../../core/services/printer/settings_store.dart';
 import '../../core/theme/theme_constants.dart';
 import 'package:ezy_cable_digi/widgets/main_frame.dart';
 

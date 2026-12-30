@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:ezy_cable_digi/core/services/connectivity_service.dart';
-import 'package:ezy_cable_digi/core/services/error_handler_service.dart';
-import 'package:ezy_cable_digi/core/services/session_timeout_service.dart';
-import 'package:ezy_cable_digi/core/services/theme_service.dart';
+import 'package:ezy_cable_digi/core/services/offline/connectivity_service.dart';
+import 'package:ezy_cable_digi/core/services/common/error_handler_service.dart';
+import 'package:ezy_cable_digi/core/services/auth/session_timeout_service.dart';
+import 'package:ezy_cable_digi/core/services/common/theme_service.dart';
 import 'package:ezy_cable_digi/features/customers/customer_list_provider.dart';
 import 'package:ezy_cable_digi/features/search/search_provider.dart';
 import 'package:flutter/material.dart';
@@ -11,9 +11,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'core/config/app_config.dart';
 import 'core/theme/app_theme.dart';
-import 'features/auth/ezy_start_gate.dart';
-import 'features/auth/login_screen.dart';
-import 'core/services/notification_service.dart';
+import 'features/auth/presentation/startup/ezy_start_gate.dart';
+import 'features/auth/presentation/login/login_screen.dart';
+import 'core/services/notifications/notification_service.dart';
 
 final RouteObserver<ModalRoute<void>> routeObserver =
     RouteObserver<ModalRoute<void>>();

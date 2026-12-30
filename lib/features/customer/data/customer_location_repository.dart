@@ -1,7 +1,7 @@
 import '../../../core/config/app_config.dart';
 import '../../../core/network/server_url_resolver.dart';
 import '../../../core/network/soap_client.dart';
-import '../../../core/services/session_service.dart';
+import '../../../core/services/auth/session_service.dart';
 
 /// Result of `updateCustomerlocation`. Android (MapsFragmentlocupdate
 /// onPostExecute :556-620): statusCode 0 = success · 1 = rejected ("No Records

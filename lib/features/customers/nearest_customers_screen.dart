@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/theme_constants.dart';
 import '../../core/widgets/premium_dialog.dart';
-import '../dashboard/data/nearest_repository.dart';
+import '../dashboard/data/repositories/nearest_repository.dart';
 import 'package:ezy_cable_digi/widgets/main_frame.dart';
 
 /// Drawer "Nearest Customer" screen — matches Android `LocateNextCustomer.java`.
